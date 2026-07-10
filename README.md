@@ -49,7 +49,8 @@ CI（[`.github/workflows/validate.yml`](.github/workflows/validate.yml)）が pu
 
 ## エンドポイント投入（予定）
 
-TBox / SHACL / VoID は、データグラフと分離した専用の名前付きグラフへロードする想定:
+TBox / SHACL / VoID は、データグラフと分離した専用の名前付きグラフへロードする想定。
+手順は [`docs/endpoint-loading.md`](docs/endpoint-loading.md) 参照。
 
 | ファイル | 投入先グラフ |
 |---|---|
