@@ -1,0 +1,11 @@
+# =============================================================================
+# エンドポイント・プロファイル: RDF Portal / PDBj（wwPDB系）
+# prefixes-core.ttl と合わせて使う。IRI は各エンドポイントで裏取りしてから確定する。
+# =============================================================================
+
+# wwPDB スキーマ。tcarp とは別 IRI（http、多くは pdbx-with-vrptx-v50）。
+# コーパス観測: PDBo: <http://…/pdbx-with-vrptx-v50.owl#>(5ファイル),
+#               pdbo: <http://…/pdbx-v50.owl#>(3ファイル)。
+# 対象エンドポイントで実在する述語を EXISTS/LIMIT 1 で確認してから1つに確定すること。
+# [VERIFY per endpoint] — 下記はコーパス最多の候補（未検証）。
+@prefix pdbo: <http://rdf.wwpdb.org/schema/pdbx-with-vrptx-v50.owl#> .

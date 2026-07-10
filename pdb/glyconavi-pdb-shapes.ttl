@@ -1,0 +1,161 @@
+# =============================================================================
+# GlycoNAVI PDB/TCarp SHACL shapes（初版 v0.1 / 2026-07-10）
+# -----------------------------------------------------------------------------
+# 目的: TBox(glyconavi-pdb.ttl) と対になり「どのクラスにどの述語が・どの型で・
+#       どの基数で付き・どこへ繋がるか」を記述する。クエリ生成(人/LLM/MCP)の道標
+#       であり、SHACL バリデータでの検査にも使える。
+# 基数の根拠: [verified]=tcarpで反例検索/集計により確認(2026-07-10)。
+#             [observed]=サンプルからの観測（未反例検証。緩めに severity sh:Info）。
+# TBox で domain を置かなかった共有プロパティ(has_entity_id 等)の「所属クラス」は
+#   ここで sh:property として表現する（rdfs:domain の誤爆を避けるための役割分担）。
+# 外部語彙(glycan:/pdbo:/sio:/dcterms:)は参照のみ。
+# =============================================================================
+
+@prefix gnsh:    <http://glyconavi.org/shapes/pdb#> .
+@prefix gnpdb:   <http://glyconavi.org/ontology/pdb#> .
+@prefix glycan:  <http://purl.jp/bio/12/glyco/glycan#> .
+@prefix pdbo:    <https://rdf.wwpdb.org/schema/pdbx-v50.owl#> .
+@prefix sio:     <http://semanticscience.org/resource/> .
+@prefix sh:      <http://www.w3.org/ns/shacl#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+# =============================================================================
+gnsh:TCarpEntryShape
+    a sh:NodeShape ;
+    sh:targetClass gnpdb:TCarpEntry ;
+    rdfs:comment "1 PDBエントリのルート。" ;
+    sh:property [
+        sh:path dcterms:identifier ; sh:name "PDB ID" ;
+        sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;   # [verified] 厳密に1
+        sh:description "PDB accession（例 7PZ0）。" ] ;
+    sh:property [
+        sh:path gnpdb:has_PDB_model_glycan ; sh:name "model glycan" ;
+        sh:class gnpdb:PDBModelGlycan ; sh:minCount 1 ; sh:severity sh:Info ;  # [observed]
+        sh:description "エントリ中の糖鎖個体（複数可）。" ] ;
+    sh:property [
+        sh:path gnpdb:has_struct_ref ; sh:name "struct_ref" ;
+        sh:class pdbo:struct_ref ; sh:severity sh:Info ;
+        sh:description "UniProt mnemonic を pdbo:struct_ref.db_code に持つ（db_name=UNP）。" ] ;
+    sh:property [
+        sh:path gnpdb:has_strand ; sh:name "strand" ;
+        sh:nodeKind sh:IRI ; sh:severity sh:Info ;
+        sh:description "鎖ノード（gnpdb:PolypeptideL/D, Poly(deoxy)ribonucleotide 等）。" ] ;
+    sh:property [
+        sh:path dcterms:created ; sh:datatype xsd:dateTime ; sh:severity sh:Info ] .
+
+# =============================================================================
+gnsh:PDBModelGlycanShape
+    a sh:NodeShape ;
+    sh:targetClass gnpdb:PDBModelGlycan ;
+    rdfs:comment "PDBエントリ中の糖鎖個体。URIに構成CCDを '_' 区切りで含む。" ;
+    sh:property [
+        sh:path gnpdb:has_model ; sh:name "model" ;
+        sh:class gnpdb:PDBModel ; sh:minCount 1 ; sh:severity sh:Info ;   # [verified] 多値（maxCount無し）
+        sh:description "3Dモデル。1個体に複数モデルがありうる（maxない）。" ] ;
+    sh:property [
+        sh:path gnpdb:has_glycosylation_site ; sh:name "glycosylation site" ;
+        sh:class gnpdb:GlycosylationSite ; sh:maxCount 1 ;               # [verified] 0..1
+        sh:description "存在すれば共有結合(グリコシル化)型、無ければ非共有結合リガンド。判別軸。" ] ;
+    sh:property [
+        sh:path sio:SIO_000369 ; sh:name "component CCD" ;
+        sh:nodeKind sh:IRI ; sh:severity sh:Info ;
+        sh:description "構成する化学成分(CCD, rdf.wwpdb.org/cc/*)。" ] ;
+    sh:property [
+        sh:path gnpdb:has_entity_id ; sh:datatype xsd:string ; sh:severity sh:Info ] ;
+    sh:property [
+        sh:path gnpdb:has_asym_id ; sh:datatype xsd:string ; sh:severity sh:Info ] ;
+    sh:property [
+        sh:path dcterms:identifier ; sh:datatype xsd:string ; sh:severity sh:Info ;
+        sh:description "合成ID（例 7PZ0.1.none.none.none.none.B.BGC_BGC_BGC）。" ] .
+
+# =============================================================================
+gnsh:PDBModelShape
+    a sh:NodeShape ;
+    sh:targetClass gnpdb:PDBModel ;
+    rdfs:comment "糖鎖個体の3Dモデル。座標・接触・糖鎖実体への橋を担う。" ;
+    sh:property [
+        sh:path glycan:has_glycan ; sh:name "glycan entity" ;
+        sh:nodeKind sh:IRI ; sh:severity sh:Info ;
+        sh:description "糖鎖実体へのGlycoRDFブリッジ。相手は gnpdb:WURCSStandard(=glycan:Saccharide) または アグリコン変種 gnpdb:WURCSWithAglycone / SeparatedWURCSWithAglycone。" ] ;
+    sh:property [
+        sh:path gnpdb:has_interaction ; sh:name "interaction" ;
+        sh:class gnpdb:Interaction ; sh:severity sh:Info ;
+        sh:description "非共有接触（複数可）。" ] ;
+    sh:property [
+        sh:path gnpdb:has_pdbx_PDB_model_num ; sh:datatype xsd:string ; sh:severity sh:Info ] ;
+    sh:property [
+        sh:path gnpdb:has_atom_list ; sh:class gnpdb:PDBAtomList ; sh:severity sh:Info ] ;
+    sh:property [
+        sh:path gnpdb:has_mmCIF ; sh:datatype xsd:string ; sh:severity sh:Info ;
+        sh:description "mmCIF全文（大リテラル。投影は避ける）。" ] ;
+    sh:property [
+        sh:path gnpdb:has_mmJSON ; sh:datatype xsd:string ; sh:severity sh:Info ] ;
+    sh:property [
+        sh:path gnpdb:has_ctfile ; sh:datatype xsd:string ; sh:severity sh:Info ] .
+
+# =============================================================================
+gnsh:WURCSStandardShape
+    a sh:NodeShape ;
+    sh:targetClass gnpdb:WURCSStandard ;
+    rdfs:comment "標準化糖鎖実体。GlyTouCan/WURCS を持つ。" ;
+    sh:property [
+        sh:path gnpdb:has_glytoucan_id ; sh:name "GlyTouCan ID" ;
+        sh:datatype xsd:string ; sh:maxCount 1 ;                        # [verified] 0..1
+        sh:description "GlyTouCan accession（例 G71046FP）。未登録の糖鎖では欠落。" ] ;
+    sh:property [
+        sh:path glycan:has_glycosequence ; sh:name "glycosequence" ;
+        sh:nodeKind sh:IRI ; sh:severity sh:Info ;
+        sh:description "配列ノードへ。さらに glycan:has_sequence で WURCS文字列、glycan:in_carbohydrate_format で形式。" ] .
+
+# =============================================================================
+gnsh:GlycosylationSiteShape
+    a sh:NodeShape ;
+    sh:targetClass gnpdb:GlycosylationSite ;
+    rdfs:comment "共有結合部位。アミノ酸・残基番号・鎖・sequon文脈・糖鎖型を保持。" ;
+    sh:property [ sh:path gnpdb:has_comp_id ; sh:name "amino acid (comp_id)" ;
+        sh:datatype xsd:string ; sh:severity sh:Info ;
+        sh:description "結合アミノ酸の3文字コード（ASN/SER/THR 等）。" ] ;
+    sh:property [ sh:path gnpdb:has_seq_id ; sh:name "residue number" ;
+        sh:datatype xsd:string ; sh:severity sh:Info ] ;
+    sh:property [ sh:path gnpdb:has_asym_id ; sh:datatype xsd:string ; sh:severity sh:Info ] ;
+    sh:property [ sh:path gnpdb:has_atom_id ; sh:datatype xsd:string ; sh:severity sh:Info ] ;
+    sh:property [ sh:path gnpdb:has_one_letter_code ; sh:datatype xsd:string ; sh:severity sh:Info ] ;
+    sh:property [ sh:path gnpdb:has_sequence_before ; sh:datatype xsd:string ; sh:severity sh:Info ;
+        sh:description "部位直前の配列（sequon 文脈）。" ] ;
+    sh:property [ sh:path gnpdb:has_sequence_after ; sh:datatype xsd:string ; sh:severity sh:Info ] ;
+    sh:property [ sh:path gnpdb:has_entity_id ; sh:datatype xsd:string ; sh:severity sh:Info ] ;
+    sh:property [ sh:path gnpdb:is_on_strand ; sh:nodeKind sh:IRI ; sh:severity sh:Info ;
+        sh:description "乗っている鎖ノード。" ] ;
+    sh:property [ sh:path gnpdb:has_glycan_type ; sh:class gnpdb:GlycanType ; sh:severity sh:Info ;
+        sh:description "N型/O型 等。" ] .
+
+# =============================================================================
+gnsh:InteractionShape
+    a sh:NodeShape ;
+    sh:targetClass gnpdb:Interaction ;
+    rdfs:comment "糖鎖と相手分子の非共有接触。" ;
+    sh:property [ sh:path gnpdb:has_nearest_target_atom ; sh:name "target atom" ;
+        sh:nodeKind sh:IRI ; sh:severity sh:Info ;
+        sh:description "相手側(非糖)最近接原子。原子は pdbo:atom_site.label_comp_id 等を持つ。HOHで水を除外できる。" ] ;
+    sh:property [ sh:path gnpdb:has_source_atom ; sh:nodeKind sh:IRI ; sh:severity sh:Info ;
+        sh:description "糖側原子。" ] ;
+    sh:property [ sh:path gnpdb:has_distance ; sh:severity sh:Info ;
+        sh:description "接触距離（数値リテラル。datatype 要確認）。" ] .
+
+# =============================================================================
+# パターン形状（targetClass を持たない＝自動検査しない。クエリ意図の明文化）
+# 共有結合/非共有結合の判別を SHACL で表現。glycosylation/lectin SPARQLet の骨。
+# =============================================================================
+gnsh:CovalentGlycanPattern
+    a sh:NodeShape ;
+    rdfs:comment "共有結合(グリコシル化)型 PDBModelGlycan の抽出パターン。sh:targetNode 等で明示適用する。" ;
+    sh:property [ sh:path gnpdb:has_glycosylation_site ; sh:minCount 1 ;
+        sh:description "has_glycosylation_site を持つ ⇒ 共有結合型。" ] .
+
+gnsh:NonCovalentLigandPattern
+    a sh:NodeShape ;
+    rdfs:comment "非共有結合リガンド型 PDBModelGlycan の抽出パターン（レクチン結合糖鎖の母集団）。" ;
+    sh:property [ sh:path gnpdb:has_glycosylation_site ; sh:maxCount 0 ;
+        sh:description "has_glycosylation_site を持たない ⇒ 非共有結合リガンド。" ] .

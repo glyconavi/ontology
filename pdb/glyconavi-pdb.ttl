@@ -1,0 +1,238 @@
+# =============================================================================
+# GlycoNAVI PDB/TCarp オントロジー（RDFS/OWL-lite 初版 v0.1 / 2026-07-10）
+# -----------------------------------------------------------------------------
+# 対象名前空間: http://glyconavi.org/ontology/pdb#  （registry の gnpdb:）
+# 全語彙はグラフ <http://glyconavi.org/tcarp> に対する限定プローブで裏取り済み
+#   （サンプル entry: 7PZ0、2026-07-10）。推測ではなく実データの型・述語に基づく。
+# domain/range は「専用（単一クラス）プロパティ」にのみ付与。複数クラスで共有される
+#   プロパティ（has_entity_id/has_asym_id/has_comp_id 等）には domain を置かず、
+#   型・基数は SHACL（優先度2）で表現する。理由: rdfs:domain は制約ではなく推論公理で、
+#   共有プロパティに置くと意図しない型付けを生むため。
+# 外部語彙（glycan:=GlycoRDF, pdbo:=wwPDB, sio:=SIO, dcterms:）は再定義せず参照のみ。
+# =============================================================================
+
+@prefix gnpdb:   <http://glyconavi.org/ontology/pdb#> .
+@prefix glycan:  <http://purl.jp/bio/12/glyco/glycan#> .
+@prefix pdbo:    <https://rdf.wwpdb.org/schema/pdbx-v50.owl#> .   # tcarp profile（https/pdbx-v50）
+@prefix sio:     <http://semanticscience.org/resource/> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+# --- Ontology header ---------------------------------------------------------
+<http://glyconavi.org/ontology/pdb>
+    a owl:Ontology ;
+    rdfs:label "GlycoNAVI PDB/TCarp ontology"@en ;
+    rdfs:comment "PDB由来の糖鎖解析データ（TCarp）で用いる GlycoNAVI 固有語彙。"@ja ;
+    owl:versionInfo "0.1-draft (2026-07-10)" ;
+    dcterms:source "Probed from named graph <http://glyconavi.org/tcarp> at https://sparql.glyconavi.org/sparql (2026-07-10). Coverage: core classes/properties for lectin & glycosylation queries; not yet exhaustive over all pdb# terms." .
+
+# =============================================================================
+# CLASSES
+# =============================================================================
+
+gnpdb:TCarpEntry
+    a owl:Class ;
+    rdfs:label "TCarp entry"@en ;
+    rdfs:comment "1つのPDBエントリに対応する TCarp のトップノード。dcterms:identifier に PDB ID を持つ。"@ja ;
+    skos:definition "A per-PDB-entry root node in the TCarp dataset."@en ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+gnpdb:PDBModelGlycan
+    a owl:Class ;
+    rdfs:label "PDB model glycan"@en ;
+    rdfs:comment "PDBエントリ中に出現する糖鎖1個体。URIに構成CCDを '_' 区切りで含む（例 ...B.BGC_BGC_BGC）。共有結合型のときのみ has_glycosylation_site を持つ。"@ja ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+gnpdb:PDBModel
+    a owl:Class ;
+    rdfs:label "PDB model"@en ;
+    rdfs:comment "糖鎖個体の3Dモデル。座標系表現（has_ctfile/has_mmCIF/has_mmJSON の大リテラル）、接触（has_interaction）、糖鎖実体への橋（glycan:has_glycan）を担う。"@ja ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+gnpdb:WURCSStandard
+    a owl:Class ;
+    rdfs:label "WURCS standard glycan"@en ;
+    rdfs:comment "標準化された糖鎖実体。glycan:has_glycosequence（WURCS）と has_glytoucan_id を持つ。glycan:Saccharide でもある。アグリコン付き変種 gnpdb:WURCSWithAglycone / gnpdb:SeparatedWURCSWithAglycone が併存しうる。"@ja ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+gnpdb:GlycosylationSite
+    a owl:Class ;
+    rdfs:label "glycosylation site"@en ;
+    rdfs:comment "糖鎖がタンパク質に共有結合する部位。アミノ酸(has_comp_id)・残基番号(has_seq_id)・鎖(has_asym_id)・原子(has_atom_id)・一文字表記・前後配列(sequon文脈)・糖鎖型(has_glycan_type)を保持。"@ja ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+gnpdb:Interaction
+    a owl:Class ;
+    rdfs:label "interaction"@en ;
+    rdfs:comment "糖鎖と相手分子の非共有接触。has_distance（距離）と、糖側原子 has_source_atom / 相手側最近接原子 has_nearest_target_atom を持つ。"@ja ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+gnpdb:GlycanType
+    a owl:Class ;
+    rdfs:label "glycan type"@en ;
+    rdfs:comment "糖鎖結合様式の型ノード（N型 / O型 等）。has_glycan_type の値。"@ja ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+# 鎖（chain）ノードの実クラス。TCarpEntry から has_strand で参照され、
+# GlycosylationSite から is_on_strand で参照される。共通上位クラスは実データに無い。
+gnpdb:PolypeptideL a owl:Class ; rdfs:label "polypeptide (L)"@en ;
+    rdfs:comment "L-アミノ酸ポリペプチド鎖。"@ja ; rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+gnpdb:PolypeptideD a owl:Class ; rdfs:label "polypeptide (D)"@en ;
+    rdfs:comment "D-アミノ酸ポリペプチド鎖。"@ja ; rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+gnpdb:Polyribonucleotide a owl:Class ; rdfs:label "polyribonucleotide"@en ;
+    rdfs:comment "RNA鎖。"@ja ; rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+gnpdb:Polydeoxyribonucleotide a owl:Class ; rdfs:label "polydeoxyribonucleotide"@en ;
+    rdfs:comment "DNA鎖。"@ja ; rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+# 補助クラス（v1では宣言のみ。詳細プロパティは今後）
+gnpdb:BranchEntry a owl:Class ; rdfs:label "branch entry"@en ; rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+gnpdb:SoftwareInfo a owl:Class ; rdfs:label "software info"@en ; rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+gnpdb:PDBAtomList a owl:Class ; rdfs:label "PDB atom list"@en ; rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+# =============================================================================
+# OBJECT PROPERTIES（専用のものは domain/range 付与、共有のものは付与しない）
+# =============================================================================
+
+gnpdb:has_PDB_model_glycan
+    a owl:ObjectProperty ;
+    rdfs:label "has PDB model glycan"@en ;
+    rdfs:comment "TCarpエントリが含む糖鎖個体。"@ja ;
+    rdfs:domain gnpdb:TCarpEntry ;
+    rdfs:range  gnpdb:PDBModelGlycan ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+gnpdb:has_model
+    a owl:ObjectProperty ;
+    rdfs:label "has model"@en ;
+    rdfs:comment "糖鎖個体の3Dモデル。"@ja ;
+    rdfs:domain gnpdb:PDBModelGlycan ;
+    rdfs:range  gnpdb:PDBModel ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+gnpdb:has_glycosylation_site
+    a owl:ObjectProperty ;
+    rdfs:label "has glycosylation site"@en ;
+    rdfs:comment "糖鎖個体が共有結合している部位。この述語の有無が共有結合(グリコシル化)/非共有結合リガンドの判別軸。"@ja ;
+    rdfs:domain gnpdb:PDBModelGlycan ;
+    rdfs:range  gnpdb:GlycosylationSite ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+gnpdb:has_interaction
+    a owl:ObjectProperty ;
+    rdfs:label "has interaction"@en ;
+    rdfs:comment "モデルが持つ非共有接触。"@ja ;
+    rdfs:domain gnpdb:PDBModel ;
+    rdfs:range  gnpdb:Interaction ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+gnpdb:has_nearest_target_atom
+    a owl:ObjectProperty ;
+    rdfs:label "has nearest target atom"@en ;
+    rdfs:comment "接触の相手側（非糖側）最近接原子。原子ノードは pdbo:atom_site.label_comp_id 等を持つ（外部語彙）。"@ja ;
+    rdfs:domain gnpdb:Interaction ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+    # range は原子ノード。クラス確定まで range 省略（SHACLで表現）。
+
+gnpdb:has_source_atom
+    a owl:ObjectProperty ;
+    rdfs:label "has source atom"@en ;
+    rdfs:comment "接触の糖側原子。"@ja ;
+    rdfs:domain gnpdb:Interaction ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+gnpdb:has_glycan_type
+    a owl:ObjectProperty ;
+    rdfs:label "has glycan type"@en ;
+    rdfs:comment "糖鎖結合様式（N型/O型 等）。GlycosylationSite 上で観測。"@ja ;
+    rdfs:range gnpdb:GlycanType ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+    # domain は省略（複数クラスで使われる可能性。SHACLで表現）。
+
+gnpdb:has_strand
+    a owl:ObjectProperty ;
+    rdfs:label "has strand"@en ;
+    rdfs:comment "エントリに含まれる鎖（ポリペプチド/核酸）。"@ja ;
+    rdfs:domain gnpdb:TCarpEntry ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+    # range は鎖クラスの和（Polypeptide*/Poly*nucleotide）。共通上位が無いため range 省略。
+
+gnpdb:is_on_strand
+    a owl:ObjectProperty ;
+    rdfs:label "is on strand"@en ;
+    rdfs:comment "グリコシル化部位が乗っている鎖。"@ja ;
+    rdfs:domain gnpdb:GlycosylationSite ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+gnpdb:has_struct_ref
+    a owl:ObjectProperty ;
+    rdfs:label "has struct ref"@en ;
+    rdfs:comment "エントリの構造参照ノード。UniProt mnemonic は pdbo:struct_ref.db_code（db_name=\"UNP\"）に入る。accession は保持されない。"@ja ;
+    rdfs:domain gnpdb:TCarpEntry ;
+    rdfs:range  pdbo:struct_ref ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+# =============================================================================
+# DATATYPE PROPERTIES
+# =============================================================================
+
+gnpdb:has_glytoucan_id
+    a owl:DatatypeProperty ;
+    rdfs:label "has GlyTouCan ID"@en ;
+    rdfs:comment "糖鎖実体の GlyTouCan accession（例 G71046FP）。WURCSStandard 上で観測。"@ja ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+    # domain 省略（WURCSStandard 及びアグリコン変種で共有しうる）。
+
+gnpdb:has_distance
+    a owl:DatatypeProperty ;
+    rdfs:label "has distance"@en ;
+    rdfs:comment "接触距離（Å）。"@ja ;
+    rdfs:domain gnpdb:Interaction ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+    # range は数値。datatype 確定まで省略（要確認: xsd:decimal 想定）。
+
+# --- 共有 datatype プロパティ（domain を置かない。SHACLで所属クラス・基数を表現）------
+
+gnpdb:has_entity_id a owl:DatatypeProperty ; rdfs:label "has entity id"@en ;
+    rdfs:comment "PDB entity_id。PDBModelGlycan / GlycosylationSite 等で共有。"@ja ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+gnpdb:has_asym_id a owl:DatatypeProperty ; rdfs:label "has asym id"@en ;
+    rdfs:comment "label_asym_id（鎖ID）。複数クラスで共有。"@ja ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+gnpdb:has_comp_id a owl:DatatypeProperty ; rdfs:label "has comp id"@en ;
+    rdfs:comment "comp_id（残基/単糖の3文字コード）。"@ja ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+gnpdb:has_seq_id a owl:DatatypeProperty ; rdfs:label "has seq id"@en ;
+    rdfs:comment "seq_id（残基番号）。"@ja ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+gnpdb:has_atom_id a owl:DatatypeProperty ; rdfs:label "has atom id"@en ;
+    rdfs:comment "atom_id（原子名）。"@ja ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+gnpdb:has_one_letter_code a owl:DatatypeProperty ; rdfs:label "has one-letter code"@en ;
+    rdfs:comment "アミノ酸一文字表記。GlycosylationSite 上で観測。"@ja ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+gnpdb:has_sequence_before a owl:DatatypeProperty ; rdfs:label "has sequence before"@en ;
+    rdfs:comment "グリコシル化部位の直前配列（sequon 文脈）。"@ja ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+gnpdb:has_sequence_after a owl:DatatypeProperty ; rdfs:label "has sequence after"@en ;
+    rdfs:comment "グリコシル化部位の直後配列（sequon 文脈）。"@ja ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+# =============================================================================
+# 参照する主な外部語彙（このオントロジーでは定義しない）
+# -----------------------------------------------------------------------------
+#   dcterms:identifier  … TCarpEntry の PDB ID / PDBModelGlycan の合成ID
+#   dcterms:created     … 生成日時
+#   rdfs:seeAlso        … identifiers.org 等への外部リンク
+#   glycan:has_glycan        … PDBModel → 糖鎖実体（WURCSStandard/Saccharide）[GlycoRDF]
+#   glycan:has_glycosequence … 糖鎖実体 → 配列ノード [GlycoRDF]
+#   glycan:has_sequence      … 配列ノード → WURCS文字列 [GlycoRDF]（registry注: これが "has_sequence"）
+#   glycan:in_carbohydrate_format … 形式指定（wurcs 等）[GlycoRDF]
+#   sio:SIO_000369      … PDBModelGlycan → 構成CCD（rdf.wwpdb.org/cc/*）[SIO]
+#   pdbo:struct_ref, pdbo:struct_ref.db_name, pdbo:struct_ref.db_code … [wwPDB, tcarp profile]
+#   pdbo:atom_site.label_comp_id … 接触残基名 [wwPDB]
+# =============================================================================

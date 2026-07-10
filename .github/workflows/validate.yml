@@ -1,0 +1,27 @@
+name: validate-turtle
+
+on:
+  push:
+    paths: ["**/*.ttl"]
+  pull_request:
+    paths: ["**/*.ttl"]
+
+jobs:
+  rapper:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install raptor2-utils (rapper)
+        run: sudo apt-get update && sudo apt-get install -y raptor2-utils
+      - name: Validate all Turtle files
+        run: |
+          set -e
+          fail=0
+          while IFS= read -r -d '' f; do
+            echo "== $f =="
+            if ! rapper -i turtle -c "$f"; then
+              echo "::error file=$f::Turtle syntax error"
+              fail=1
+            fi
+          done < <(find . -name '*.ttl' -print0)
+          exit $fail

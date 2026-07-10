@@ -1,0 +1,11 @@
+# =============================================================================
+# エンドポイント・プロファイル: GlycoNAVI tcarp / sparql.glyconavi.org
+# prefixes-core.ttl と合わせて使う。ここには「このエンドポイント固有の IRI」だけ置く。
+# =============================================================================
+
+# wwPDB スキーマ。tcarp グラフでは https/pdbx-v50 のみが実在。
+# 裏取り 2026-07-10: <http://glyconavi.org/tcarp> で
+#   https://…/pdbx-v50.owl#struct_ref.db_code → ヒット
+#   http://…/pdbx-v50.owl# 版 / …/pdbx-with-vrptx-v50.owl# 版 → 0件
+# この宣言を PDBj/RDF Portal 用ファイルへ流用しないこと。[verified 2026-07-10]
+@prefix pdbo: <https://rdf.wwpdb.org/schema/pdbx-v50.owl#> .

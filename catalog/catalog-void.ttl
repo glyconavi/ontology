@@ -1,0 +1,113 @@
+# =============================================================================
+# GlycoNAVI SPARQLet データセット・カタログ（VoID-lite 初版 v0.1 / 2026-07-10）
+# -----------------------------------------------------------------------------
+# 目的: 317 SPARQLet が使う「エンドポイント」と「名前付きグラフ」を機械可読に列挙し、
+#       {{graph}} パラメータの有効値選択（人/LLM/MCP）を支援する。
+# 方法: SPARQLet の Parameters(default) と GRAPH 句を集計し、実在は公開エンドポイントで
+#       ASK 検証（2026-07-10）。cat:status で現存状況を明示。
+# 注意: SPARQLet は内部ホスト http://glycosite-virtuoso:8890/sparql を叩く。これは
+#       公開 https://sparql.glyconavi.org/sparql と同一 Virtuoso の別名。検証は公開側。
+# 外部エンドポイント(glycosmos/glytoucan/uniprot 等)は各自 VoID を publish するため
+#       ここではサービス層のみ記述しグラフ詳細は持たない。
+# =============================================================================
+
+@prefix void:    <http://rdfs.org/ns/void#> .
+@prefix sd:      <http://www.w3.org/ns/sparql-service-description#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix gnpdb:   <http://glyconavi.org/ontology/pdb#> .
+@prefix cat:     <http://glyconavi.org/catalog#> .
+
+# --- カタログ用の軽量語彙（このファイル固有）------------------------------------
+cat:status a rdfs:Property ;
+    rdfs:comment "公開エンドポイントでの現存状況: \"present\" | \"absent\" | \"unverified\"。" .
+cat:usedByCount a rdfs:Property ;
+    rdfs:comment "この値を default 参照する SPARQLet 数（Parameters集計）。" .
+
+# =============================================================================
+# エンドポイント（サービス層）
+# =============================================================================
+cat:GlycoNAVI a sd:Service ;
+    sd:endpoint <https://sparql.glyconavi.org/sparql> ;
+    dcterms:title "GlycoNAVI Virtuoso（公開）" ;
+    rdfs:comment "内部別名 http://glycosite-virtuoso:8890/sparql。tcarp・レクチン・各種 glycoinfo/glytoucan グラフをローカル保持。" .
+
+cat:GlycoSmos    a sd:Service ; sd:endpoint <https://ts.glycosmos.org/sparql> ;    dcterms:title "GlycoSmos（外部・31 SPARQLet）" .
+cat:GlyTouCan    a sd:Service ; sd:endpoint <https://ts.glytoucan.org/sparql> ;    dcterms:title "GlyTouCan（外部・22）" .
+cat:RDFPortalPri a sd:Service ; sd:endpoint <https://rdfportal.org/primary/sparql> ; dcterms:title "RDF Portal primary（外部・11）" .
+cat:RDFPortalPDB a sd:Service ; sd:endpoint <https://rdfportal.org/pdb/sparql> ;   dcterms:title "RDF Portal / PDBj（外部・8）；pdbo IRI は profiles/pdbj-prefixes.ttl 参照" .
+cat:UniProt      a sd:Service ; sd:endpoint <https://sparql.uniprot.org/sparql/> ; dcterms:title "UniProt（外部・7）" .
+cat:GlyConnect   a sd:Service ; sd:endpoint <https://glyconnect.expasy.org/sparql> ; dcterms:title "GlyConnect（外部・5）" .
+cat:GlycoInfo    a sd:Service ; sd:endpoint <https://sparql.glycoinfo.org/sparql> ; dcterms:title "GlycoInfo（外部・4）" .
+
+# =============================================================================
+# GlycoNAVI ホストの主要グラフ（詳細）
+# =============================================================================
+
+<http://glyconavi.org/tcarp> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/tcarp> ;
+    dcterms:title "TCarp: PDB由来の糖鎖解析データ（現行）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    void:vocabulary <http://glyconavi.org/ontology/pdb#> ,
+                    <http://purl.jp/bio/12/glyco/glycan#> ,
+                    <https://rdf.wwpdb.org/schema/pdbx-v50.owl#> ;
+    void:class gnpdb:TCarpEntry , gnpdb:PDBModelGlycan , gnpdb:PDBModel ,
+               gnpdb:WURCSStandard , gnpdb:GlycosylationSite , gnpdb:Interaction ;
+    void:exampleResource <http://glycoinfo.org/pdb/7PZ0> ;
+    cat:status "present" ;
+    cat:usedByCount 40 ;
+    rdfs:seeAlso <http://glyconavi.org/ontology/pdb> ;   # TBox: glyconavi-pdb.ttl / shapes
+    rdfs:comment "PDBを最も広く使う現行グラフ。{{graph}} の推奨既定値。TBox/SHACL 整備済み。" .
+
+<http://glyconavi.org/Uniprot-Lectin-Reviewed-2026-07-09> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/Uniprot-Lectin-Reviewed-2026-07-09> ;
+    dcterms:title "UniProt Reviewed レクチン（2026-07-09 更新版）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    void:vocabulary <http://purl.uniprot.org/core/> ;
+    cat:status "present" ;
+    rdfs:comment "レクチン結合糖鎖 SPARQLet の突合先。mnemonic(up:mnemonic)=tcarp struct_ref.db_code。" .
+
+<http://glyconavi.org/Uniprot-Lectin-Reviewed-2020-06-05> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/Uniprot-Lectin-Reviewed-2020-06-05> ;
+    dcterms:title "UniProt Reviewed レクチン（2020-06-05・旧版）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:status "present" ; cat:usedByCount 9 ;
+    rdfs:comment "旧世代。1402件。世代管理のため保存。新規は 2026-07-09 版を推奨。" .
+
+<http://glyconavi.org/Uniprot-Glycoprotein-Reviewed-2020-06-05> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/Uniprot-Glycoprotein-Reviewed-2020-06-05> ;
+    dcterms:title "UniProt Reviewed 糖タンパク質（2020-06-05）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:status "present" ; cat:usedByCount 4 .
+
+# --- 内部/外部ミラーの糖鎖系グラフ（GlycoNAVI Virtuoso 上にローカル保持）---------
+<http://rdf.glycoinfo.org/can> a void:Dataset, sd:NamedGraph ;
+    dcterms:title "CAN: Comprehensive glycan name" ; void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:status "present" ; cat:usedByCount 3 .
+<http://rdf.glycoinfo.org/ed-motif> a void:Dataset, sd:NamedGraph ;
+    dcterms:title "Edwards Lab motif" ; void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:status "present" ; cat:usedByCount 3 .
+
+# =============================================================================
+# 【要対応】default 参照されるが公開エンドポイントに現存しないグラフ
+# 2026-07-10 ASK で不在確認。内部 glycosite-virtuoso 限定 or 統合済み(→tcarp)の可能性。
+# これらを既定にする SPARQLet は、未指定だと 0 件になりうる。
+# =============================================================================
+<http://glyconavi.org/pdb/20200604> a void:Dataset ;
+    dcterms:title "PDB解析スナップショット 2020-06-04（レガシー）" ;
+    cat:status "absent" ; cat:usedByCount 16 ;
+    rdfs:comment "公開側に不在。tcarp へ統合済みと推定。default を tcarp へ更新するか内部で要確認。" .
+<http://glyconavi.org/pdb/20190810> a void:Dataset ;
+    dcterms:title "PDB解析スナップショット 2019-08-10（レガシー）" ;
+    cat:status "absent" ; cat:usedByCount 15 ;
+    rdfs:comment "公開側に不在。同上。" .
+<http://glyconavi.org/pdb/20200612> a void:Dataset ;
+    dcterms:title "PDB解析スナップショット 2020-06-12（レガシー）" ;
+    cat:status "absent" ; cat:usedByCount 4 .
+<http://glyconavi.org/pdb/20200622-v1.3.1> a void:Dataset ;
+    dcterms:title "PDB解析スナップショット 2020-06-22 v1.3.1（レガシー）" ;
+    cat:status "absent" ; cat:usedByCount 1 .
+<http://glyconavi.org/disease/> a void:Dataset ;
+    dcterms:title "disease（旧グラフ名）" ;
+    cat:status "absent" ; cat:usedByCount 3 ;
+    rdfs:comment "公開側に不在。疾患系は rdf.glycoinfo.org/disease* 群に存在。default 要見直し。" .

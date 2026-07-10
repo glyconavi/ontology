@@ -1,0 +1,21 @@
+# Changelog
+
+本リポジトリの変更履歴。エンドポイント投入時の `owl:versionInfo` / グラフ世代名と対応させる。
+
+## [0.1-draft] - 2026-07-10
+
+### Added
+- PDB/TCarp オントロジー初版 `pdb/glyconavi-pdb.ttl`（RDFS/OWL-lite）。
+  コアクラス（TCarpEntry, PDBModelGlycan, PDBModel, WURCSStandard, GlycosylationSite,
+  Interaction, GlycanType ほか）とコアプロパティを、`http://glyconavi.org/tcarp` への
+  限定プローブ（サンプル 7PZ0）で裏取りして定義。
+- SHACL shapes `pdb/glyconavi-pdb-shapes.ttl`。基数は反例検索で検証
+  （dcterms:identifier=1、has_glytoucan_id=0..1、has_glycosylation_site=0..1、has_model=多値）。
+- VoID-lite カタログ `catalog/catalog-void.ttl` + `docs/CATALOG.md`。
+  `{{graph}}` の有効値と現存状況を集計。stale な既定グラフ（`pdb/YYYYMMDD` 系ほか）を検出。
+- 正準プレフィックス `prefixes/prefixes-core.ttl` + エンドポイント別 `prefixes/profiles/`。
+- 整備方針・検証状態・順序 `docs/PREFIX_registry.md`。
+
+### Notes
+- 未確定: `gn:`(core) IRI の最終確定、stale グラフの内部エンドポイント側 ASK 検証。
+- 名前空間 `owl#` は共有語彙ではなく糖鎖モチーフ語彙と判明 → `gnlegacy:` として隔離。

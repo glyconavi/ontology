@@ -1,0 +1,62 @@
+# =============================================================================
+# GlycoNAVI 共通プレフィックス（エンドポイント非依存）ドラフト v0.2 / 2026-07-10
+# -----------------------------------------------------------------------------
+# ここにあるのは「どのエンドポイントでも IRI が1つに定まる」宣言のみ。
+# エンドポイント依存の語彙（pdbo: など）は profiles/ 側に置く。
+# 使い方: これ + 対象エンドポイントの profiles/*.ttl を合わせて使う。
+# 状態記号: [verified]本日確認 / [corpus]SPARQLet使用実績 / [known]上流公式 / [VERIFY]要裏取り
+# =============================================================================
+
+# --- GlycoNAVI 固有語彙（← 整備対象）------------------------------------------
+# 設計: gn:(core) は「共有・横断語彜」の新規名前空間。owl# を昇格させず新 IRI で立てる。
+# ドメイン語彙(gnpdb: 等)は既存 IRI のまま。owl# は中身未確認のため legacy 隔離。
+
+# 新規・共有/横断語彙。まだ中身は無い（TBoxで gn:Dataset 等の真の共有概念のみ定義）。
+# 新規なので https スキームで採る。owl# の昇格ではない点に注意。[新規設計判断]
+@prefix gn:        <https://glyconavi.org/ontology/core#> .
+
+# PDB/TCarp ドメイン（95ファイル）。旧レクチン開発ドキュメントの glyconavi: はこれ。
+@prefix gnpdb:     <http://glyconavi.org/ontology/pdb#> .          # [verified: tcarp]
+
+@prefix gnsample:  <http://glyconavi.org/glycosample/> .          # GlycoSample [corpus]
+@prefix gnabun:    <http://glyconavi.org/glyabun/> .              # GlycoAbundance [corpus]
+@prefix gnbio:     <http://glyconavi.org/glycobio/> .             # GlycoBio 上位 [corpus]
+@prefix gngene:    <http://glyconavi.org/glycobio/grgene/> .      # GRGene [corpus]
+
+# 旧・雑多語彙（10ファイル）。クラス/プロパティ定義・注釈ともに 0件、中身未確認。
+# core へ昇格させない。限定クエリで内容確認するまで legacy として保存。[corpus][VERIFY]
+@prefix gnlegacy:  <http://glyconavi.org/owl#> .
+
+# --- 外部・単一IRI語彙（再定義しない。IRI はどこでも同一）------------------------
+
+@prefix glycan:       <http://purl.jp/bio/12/glyco/glycan#> .          # GlycoRDF [known]
+@prefix glyco:        <http://purl.jp/bio/12/glyco/conjugate#> .        # 旧 gco:/glyco: 統一 [known]
+@prefix glytoucan:    <http://www.glytoucan.org/glyco/owl/glytoucan#> . # [known]
+@prefix glycoepitope: <http://www.glycoepitope.jp/epitopes/glycoepitope.owl#> . # 旧 ge: [corpus]
+@prefix wurcs:        <http://www.glycoinfo.org/glyco/owl/wurcs#> .     # [corpus]
+@prefix up:           <http://purl.uniprot.org/core/> .   # 正準。旧 uniprot:/upcore: 廃止 [known]
+@prefix ec:           <http://purl.uniprot.org/enzyme/> . # EC番号基底 [known]
+@prefix faldo:        <http://biohackathon.org/resource/faldo#> .      # 配列位置 [known]
+
+# --- 汎用・メタデータ・スキーマ記述語彙 -----------------------------------------
+
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .   # skos:definition（TBox注釈）
+@prefix sh:      <http://www.w3.org/ns/shacl#> .            # SHACL（優先度2）
+@prefix void:    <http://rdfs.org/ns/void#> .               # VoID（優先度3）
+@prefix dcterms: <http://purl.org/dc/terms/> .              # 正準。dc:(elements/1.1) と混同しない
+@prefix sio:     <http://semanticscience.org/resource/> .
+@prefix bibo:    <http://purl.org/ontology/bibo/> .
+@prefix foaf:    <http://xmlns.com/foaf/0.1/> .
+
+# --- pdbo: はここに無い（エンドポイント依存）------------------------------------
+# profiles/tcarp-prefixes.ttl または profiles/pdbj-prefixes.ttl を参照。
+
+# --- 使用禁止 / 要解決（新規では使わない）--------------------------------------
+# dc:      <http://purl.org/dc/elements/1.1/>  … dcterms: と混同源。原則 dcterms: へ。[VERIFY]
+# uniprot: <http://www.uniprot.org/core/>       … 旧ホスト。up: へ寄せる。[VERIFY 7ファイル]
+# exterms: <http://www.example.org/terms/>      … プレースホルダ残骸。要確認 or 削除。[VERIFY]
+# glycodm: <http://glycodm/ontology#>           … 解決不能な壊れURI。要修正。[VERIFY]
