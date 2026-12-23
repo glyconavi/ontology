@@ -21,7 +21,20 @@ TBox / SHACL / VoID を GlycoNAVI の SPARQL エンドポイント
 
 ## 2. 投入方法（いずれか）
 
-### 方法A: Conductor の Quad Store Upload（GUI・推奨。レクチングラフと同じ運用）
+### 方法0: docker-virtuoso の手動のジョブ（推奨、2026-12-23 から）
+
+GitLab の glyconavi/noguchi/docker-virtuoso の Run pipeline で、変数を渡して動かす。
+3 つのファイルを上の表のグラフに入れ直す（グラフを消してから読み込み、数え直す。データのグラフは触らない）。
+
+| 変数 | 値 |
+|---|---|
+| `RUN_LOAD_ONTOLOGY` | `test`（test の Virtuoso）か `1`（本番。master のパイプラインだけ） |
+| `ONTOLOGY_REF` | 読むブランチかタグ（既定 `main`。test で PR のブランチを先に試せる） |
+| `ONTOLOGY_GRAPHS` | 入れるグラフを空白で区切る（既定は 3 つ全部） |
+
+dba のパスワードは Virtuoso のコンテナの環境変数から使うので、手で扱わない。台本は docker-virtuoso の `ontology-load.sh`。
+
+### 方法A: Conductor の Quad Store Upload（GUI）
 
 1. `https://sparql.glyconavi.org/conductor`（または内部 `/conductor`）に **dba** でログイン。
 2. **Linked Data → Quad Store Upload**。
@@ -61,7 +74,7 @@ LOAD <https://raw.githubusercontent.com/glyconavi/ontology/main/catalog/catalog-
 ## 3. 投入後の検証
 
 ```sparql
--- 三重数（TBox≈156 / SHACL≈198 / VoID≈106 が目安）
+-- 三重数（TBox≈156 / SHACL≈198 / VoID≈1,444 が目安（VoID は v0.2））
 SELECT (COUNT(*) AS ?n) WHERE { GRAPH <http://glyconavi.org/ontology/pdb> { ?s ?p ?o } }
 
 -- クラス一覧（label 付き。MCP/AI のスキーマ発見クエリ例）

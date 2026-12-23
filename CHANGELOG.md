@@ -2,6 +2,15 @@
 
 本リポジトリの変更履歴。エンドポイント投入時の `owl:versionInfo` / グラフ世代名と対応させる。
 
+## [Unreleased]
+
+### Changed
+- VoID カタログ `catalog/catalog-void.ttl` を v0.2 に（2026-12-23）。本番のエンドポイントの全グラフ（95）と、
+  外したグラフ（17）に状態 `cat:state`（current・legacy・retired・system）を付けた。トリプル数・読んでいる
+  SPARQLet・更新の間隔・作り手・データの日付（rdf-resources のもの）・置き換え先を書いた。`docs/CATALOG.md` も書き直した。
+- `cat:` の語の型を `rdfs:Property`（無い語）から `rdf:Property` に直した。
+- `docs/endpoint-loading.md` に、docker-virtuoso の手動のジョブ `load-ontology` で入れる方法を足した。
+
 ## [0.1-draft] - 2026-07-10
 
 ### Added

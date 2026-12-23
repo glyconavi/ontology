@@ -1,113 +1,1368 @@
 # =============================================================================
-# GlycoNAVI SPARQLet データセット・カタログ（VoID-lite 初版 v0.1 / 2026-07-10）
+# GlycoNAVI の SPARQL エンドポイントの名前付きグラフの目録（VoID、v0.2 / 2026-12-23）
 # -----------------------------------------------------------------------------
-# 目的: 317 SPARQLet が使う「エンドポイント」と「名前付きグラフ」を機械可読に列挙し、
-#       {{graph}} パラメータの有効値選択（人/LLM/MCP）を支援する。
-# 方法: SPARQLet の Parameters(default) と GRAPH 句を集計し、実在は公開エンドポイントで
-#       ASK 検証（2026-07-10）。cat:status で現存状況を明示。
-# 注意: SPARQLet は内部ホスト http://glycosite-virtuoso:8890/sparql を叩く。これは
-#       公開 https://sparql.glyconavi.org/sparql と同一 Virtuoso の別名。検証は公開側。
-# 外部エンドポイント(glycosmos/glytoucan/uniprot 等)は各自 VoID を publish するため
-#       ここではサービス層のみ記述しグラフ詳細は持たない。
+# 目的: https://sparql.glyconavi.org/sparql の全グラフを、状態・更新の間隔・作り手・
+#       データの日付・トリプル数と一緒に並べる。{{graph}} の値を選ぶ（人・LLM・MCP）ときと、
+#       グラフを外すかどうかを決めるときに使う。
+# 状態（cat:state）:
+#   current = 定期に作り直す写し・解析か、SPARQLet が読んでいる固定のデータ
+#   legacy  = どの SPARQLet・頁も読んでいない古い版。消さずに残す（置き換え先は cat:replacedBy）
+#   retired = 本番から外した。元のファイルは rdf-resources の retired/RDF/（入れ直せる）
+#   system  = Virtuoso が自分で持つグラフ
+# 数え方（2026-12-23）: void:triples は本番の COUNT。cat:usedByCount・cat:usedBy は
+#   docker-sparqlist の master の SPARQLet（321）のうち、グラフの IRI を書いているもの。
+# 版と日付:
+#   - 写し（http://glyconavi.org/…）は毎回作り直すので、版と取得の日はグラフの中の
+#     void:Dataset の記述（pav:version・pav:sourceAccessedOn）を見る（rdfs:seeAlso）。
+#     ここには更新の間隔（dcterms:accrualPeriodicity）と作り手（cat:producedBy）を書く
+#   - rdf-resources から読む固定のデータ（http://rdf.glycoinfo.org/…）は、データの日付
+#     （ファイル名かデータの中の日付）を dcterms:created に、ファイルを void:dataDump に書く
+# 内部の名前: SPARQLet は http://glycosite-virtuoso:8890/sparql を読む。公開の
+#   https://sparql.glyconavi.org/sparql と同じ Virtuoso。
+# 外のエンドポイント（GlyCosmos・GlyTouCan・UniProt など）はサービスだけを書く。
+# 正典は GitHub の glyconavi/ontology。エンドポイントのグラフ http://glyconavi.org/catalog は写し。
 # =============================================================================
 
 @prefix void:    <http://rdfs.org/ns/void#> .
 @prefix sd:      <http://www.w3.org/ns/sparql-service-description#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
 @prefix gnpdb:   <http://glyconavi.org/ontology/pdb#> .
 @prefix cat:     <http://glyconavi.org/catalog#> .
 
-# --- カタログ用の軽量語彙（このファイル固有）------------------------------------
-cat:status a rdfs:Property ;
-    rdfs:comment "公開エンドポイントでの現存状況: \"present\" | \"absent\" | \"unverified\"。" .
-cat:usedByCount a rdfs:Property ;
-    rdfs:comment "この値を default 参照する SPARQLet 数（Parameters集計）。" .
+<http://glyconavi.org/catalog> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/catalog> ;
+    dcterms:title "GlycoNAVI の名前付きグラフの目録（catalog-void.ttl）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    cat:producedBy "GitHub glyconavi/ontology（docker-virtuoso の load-ontology で入れる）" ;
+    dcterms:modified "2026-12-23"^^xsd:date ;
+    dcterms:source <https://github.com/glyconavi/ontology/blob/main/catalog/catalog-void.ttl> ;
+    rdfs:comment "v0.2。本番の全グラフに状態（cat:state）を書いた。v0.1（2026-07-10）は SPARQLet の既定値に出るグラフだけだった。" .
+
+# --- この目録の語彙 ----------------------------------------------------------
+cat:state a rdf:Property ;
+    rdfs:comment "グラフの状態: \"current\" | \"legacy\" | \"retired\" | \"system\"（意味はファイルの頭）。" .
+cat:status a rdf:Property ;
+    rdfs:comment "本番のエンドポイントにあるか: \"present\" | \"absent\"。" .
+cat:usedByCount a rdf:Property ;
+    rdfs:comment "このグラフの IRI を書いている SPARQLet の数（docker-sparqlist の master）。" .
+cat:usedBy a rdf:Property ;
+    rdfs:comment "このグラフの IRI を書いている SPARQLet の名前（12 以下のとき）。" .
+cat:producedBy a rdf:Property ;
+    rdfs:comment "グラフを作り直すもの（リポジトリ・ジョブ・時刻）。" .
+cat:replacedBy a rdf:Property ;
+    rdfs:comment "legacy・retired のグラフの代わりに読むグラフ。" .
+cat:retiredOn a rdf:Property ;
+    rdfs:comment "本番から外した日。" .
 
 # =============================================================================
-# エンドポイント（サービス層）
+# エンドポイント（サービス）。括弧の数は、そのエンドポイントを読む SPARQLet の数（2026-12-23）
 # =============================================================================
 cat:GlycoNAVI a sd:Service ;
     sd:endpoint <https://sparql.glyconavi.org/sparql> ;
-    dcterms:title "GlycoNAVI Virtuoso（公開）" ;
-    rdfs:comment "内部別名 http://glycosite-virtuoso:8890/sparql。tcarp・レクチン・各種 glycoinfo/glytoucan グラフをローカル保持。" .
-
-cat:GlycoSmos    a sd:Service ; sd:endpoint <https://ts.glycosmos.org/sparql> ;    dcterms:title "GlycoSmos（外部・31 SPARQLet）" .
-cat:GlyTouCan    a sd:Service ; sd:endpoint <https://ts.glytoucan.org/sparql> ;    dcterms:title "GlyTouCan（外部・22）" .
-cat:RDFPortalPri a sd:Service ; sd:endpoint <https://rdfportal.org/primary/sparql> ; dcterms:title "RDF Portal primary（外部・11）" .
-cat:RDFPortalPDB a sd:Service ; sd:endpoint <https://rdfportal.org/pdb/sparql> ;   dcterms:title "RDF Portal / PDBj（外部・8）；pdbo IRI は profiles/pdbj-prefixes.ttl 参照" .
-cat:UniProt      a sd:Service ; sd:endpoint <https://sparql.uniprot.org/sparql/> ; dcterms:title "UniProt（外部・7）" .
-cat:GlyConnect   a sd:Service ; sd:endpoint <https://glyconnect.expasy.org/sparql> ; dcterms:title "GlyConnect（外部・5）" .
-cat:GlycoInfo    a sd:Service ; sd:endpoint <https://sparql.glycoinfo.org/sparql> ; dcterms:title "GlycoInfo（外部・4）" .
+    dcterms:title "GlycoNAVI の Virtuoso（公開）（208）" ;
+    rdfs:comment "内部の名前 http://glycosite-virtuoso:8890/sparql（203）と公開の名前（5）の合計。" .
+cat:GlycoSmos    a sd:Service ; sd:endpoint <https://ts.glycosmos.org/sparql> ;     dcterms:title "GlyCosmos（外部、23）" .
+cat:GlyTouCan    a sd:Service ; sd:endpoint <https://ts.glytoucan.org/sparql> ;     dcterms:title "GlyTouCan（外部、21）" .
+cat:RDFPortalPri a sd:Service ; sd:endpoint <https://rdfportal.org/primary/sparql> ; dcterms:title "RDF Portal primary（外部、11）" .
+cat:RDFPortalPDB a sd:Service ; sd:endpoint <https://rdfportal.org/pdb/sparql> ;    dcterms:title "RDF Portal / PDBj（外部、8）。pdbo の IRI は profiles/pdbj-prefixes.ttl" .
+cat:UniProt      a sd:Service ; sd:endpoint <https://sparql.uniprot.org/sparql/> ;  dcterms:title "UniProt（外部、8）" .
+cat:GlyConnect   a sd:Service ; sd:endpoint <https://glyconnect.expasy.org/sparql> ; dcterms:title "GlyConnect（外部、5）" .
+cat:GlycoInfo    a sd:Service ; sd:endpoint <https://sparql.glycoinfo.org/sparql> ; dcterms:title "GlycoInfo（外部、4）" .
 
 # =============================================================================
-# GlycoNAVI ホストの主要グラフ（詳細）
+# http://glyconavi.org/… ：写し・解析（作り直すもの）とスキーマ
+# 毎週・毎月作り直すグラフ X には、入れ替えのときだけ使う空の X/prev がある（ここには書かない）
 # =============================================================================
-
 <http://glyconavi.org/tcarp> a void:Dataset, sd:NamedGraph ;
     sd:name <http://glyconavi.org/tcarp> ;
-    dcterms:title "TCarp: PDB由来の糖鎖解析データ（現行）" ;
+    dcterms:title "TCarp：PDB の糖鎖の構造と解析（TCarpRDF）" ;
     void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
-    void:vocabulary <http://glyconavi.org/ontology/pdb#> ,
-                    <http://purl.jp/bio/12/glyco/glycan#> ,
-                    <https://rdf.wwpdb.org/schema/pdbx-v50.owl#> ;
-    void:class gnpdb:TCarpEntry , gnpdb:PDBModelGlycan , gnpdb:PDBModel ,
-               gnpdb:WURCSStandard , gnpdb:GlycosylationSite , gnpdb:Interaction ;
-    void:exampleResource <http://glycoinfo.org/pdb/7PZ0> ;
+    cat:state "current" ;
     cat:status "present" ;
-    cat:usedByCount 40 ;
-    rdfs:seeAlso <http://glyconavi.org/ontology/pdb> ;   # TBox: glyconavi-pdb.ttl / shapes
-    rdfs:comment "PDBを最も広く使う現行グラフ。{{graph}} の推奨既定値。TBox/SHACL 整備済み。" .
+    void:triples 118702585 ;
+    cat:usedByCount 111 ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/weekly> ;
+    cat:producedBy "tcarprdf の週の鎖（木曜 06:00 JST）" ;
+    rdfs:seeAlso <http://glyconavi.org/tcarp/dataset> ;
+    void:vocabulary <http://glyconavi.org/ontology/pdb#> , <http://purl.jp/bio/12/glyco/glycan#> , <https://rdf.wwpdb.org/schema/pdbx-v50.owl#> ;
+    void:class gnpdb:TCarpEntry , gnpdb:PDBModelGlycan , gnpdb:PDBModel , gnpdb:WURCSStandard , gnpdb:GlycosylationSite , gnpdb:Interaction ;
+    void:exampleResource <http://glycoinfo.org/pdb/7PZ0> ;
+    rdfs:comment "{{graph}} の推奨の既定値。TBox・SHACL は ontology/pdb・shapes/pdb。" .
+
+<http://glyconavi.org/gpi> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/gpi> ;
+    dcterms:title "GPI：PDB の糖鎖とタンパク質の相互作用（gpi-rdf、ProLIF）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 90774303 ;
+    cat:usedByCount 7 ;
+    cat:usedBy "GPI_entry_interactions" , "GPI_entry_list" , "GPI_pair_entries" , "GPI_site_interactions" , "GPI_stat_overview" , "GPI_stat_protein_class" , "GPI_stat_sugar_residue" ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/weekly> ;
+    cat:producedBy "gpirdf（tcarprdf の週の鎖の続き）" ;
+    rdfs:seeAlso <http://glycoinfo.org/gpi/dataset> ;
+    rdfs:comment "エントリーの IRI は tcarp と同じ。" .
+
+<http://glyconavi.org/uniprot> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/uniprot> ;
+    dcterms:title "UniProt の写し（糖鎖に関わるタンパク質の中身）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 3538873 ;
+    cat:usedByCount 26 ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（毎月 2 日 03:30 JST）" ;
+    rdfs:seeAlso <http://glyconavi.org/uniprot> ;
+    rdfs:comment "下の一覧のグラフは中身を持たず、名前などはここから引く。" .
+
+<http://glyconavi.org/uniprot/lectins> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/uniprot/lectins> ;
+    dcterms:title "UniProt の写し：レクチンの一覧" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 1467 ;
+    cat:usedByCount 10 ;
+    cat:usedBy "TCarp_Lectin-bound_glycan_ligands_searched_by_PDB_CCD" , "TCarp_Statistics_Summary" , "TCarp_Uniprot_Branch_GTC_PDB" , "TCarp_Uniprot_Lectin_list" , "TCarp_lectin_accessions" , "Uniprot_Lectin_glycoprotein_ID_Search" , "Uniprot_Lectin_glycoprotein_List" , "Uniprot_Lectin_glycoprotein_Search" , "Uniprot_Lectin_glycosylation_type" , "glycoprotein_glycan_by_ccd" ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（uniprot と一緒）" ;
+    rdfs:seeAlso <http://glyconavi.org/uniprot/lectins> .
+
+<http://glyconavi.org/uniprot/carbohydrate-binding> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/uniprot/carbohydrate-binding> ;
+    dcterms:title "UniProt の写し：レクチン以外の糖を結合するタンパク質の一覧" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 3118 ;
+    cat:usedByCount 0 ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（uniprot と一緒）" ;
+    rdfs:seeAlso <http://glyconavi.org/uniprot/carbohydrate-binding> .
+
+<http://glyconavi.org/uniprot/glycoproteins> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/uniprot/glycoproteins> ;
+    dcterms:title "UniProt の写し：糖タンパク質の一覧" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 33636 ;
+    cat:usedByCount 4 ;
+    cat:usedBy "PDB_Protein_Glycoprotein_count" , "TCarp_Statistics_Summary" , "TCarp_Uniprot_Glycoprotein_list" , "UniProtGlycosylationSite_max_dif_no_citation" ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（uniprot と一緒）" ;
+    rdfs:seeAlso <http://glyconavi.org/uniprot/glycoproteins> .
+
+<http://glyconavi.org/uniprot/glycosidases> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/uniprot/glycosidases> ;
+    dcterms:title "UniProt の写し：糖加水分解酵素（GH）の一覧" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 4587 ;
+    cat:usedByCount 0 ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（uniprot と一緒）" ;
+    rdfs:seeAlso <http://glyconavi.org/uniprot/glycosidases> .
+
+<http://glyconavi.org/uniprot/glycosyltransferases> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/uniprot/glycosyltransferases> ;
+    dcterms:title "UniProt の写し：糖転移酵素（GT）の一覧" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 10411 ;
+    cat:usedByCount 0 ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（uniprot と一緒）" ;
+    rdfs:seeAlso <http://glyconavi.org/uniprot/glycosyltransferases> .
+
+<http://glyconavi.org/uniprot/gpi-anchored> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/uniprot/gpi-anchored> ;
+    dcterms:title "UniProt の写し：GPI アンカー型タンパク質の一覧" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 1318 ;
+    cat:usedByCount 0 ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（uniprot と一緒）" ;
+    rdfs:seeAlso <http://glyconavi.org/uniprot/gpi-anchored> .
+
+<http://glyconavi.org/uniprot/proteoglycans> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/uniprot/proteoglycans> ;
+    dcterms:title "UniProt の写し：プロテオグリカンの一覧" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 501 ;
+    cat:usedByCount 0 ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（uniprot と一緒）" ;
+    rdfs:seeAlso <http://glyconavi.org/uniprot/proteoglycans> .
+
+<http://glyconavi.org/uniprot/cdg> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/uniprot/cdg> ;
+    dcterms:title "UniProt の写し：先天性グリコシル化異常症（CDG）のタンパク質の一覧" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 71 ;
+    cat:usedByCount 0 ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（uniprot と一緒）" ;
+    rdfs:seeAlso <http://glyconavi.org/uniprot/cdg> .
+
+<http://glyconavi.org/uniprot/disease-proteins> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/uniprot/disease-proteins> ;
+    dcterms:title "UniProt の写し：疾患に関わるタンパク質の一覧" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 5362 ;
+    cat:usedByCount 0 ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（uniprot と一緒）" ;
+    rdfs:seeAlso <http://glyconavi.org/uniprot/disease-proteins> .
+
+<http://glyconavi.org/uniprot/vocab> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/uniprot/vocab> ;
+    dcterms:title "UniProt の写し：名前の辞書（疾患・キーワードなど）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 190060 ;
+    cat:usedByCount 8 ;
+    cat:usedBy "Glycan_reactions" , "Reactome_pathway" , "TCarp_uniprot_names" , "UniProt_disease" , "UniProt_disease_list" , "UniProt_protein_diseases" , "UniProt_protein_enzyme" , "UniProt_protein_summary" ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（uniprot と一緒）" ;
+    rdfs:seeAlso <http://glyconavi.org/uniprot/vocab> .
+
+<http://glyconavi.org/glycosmos> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/glycosmos> ;
+    dcterms:title "GlyCosmos の写し：糖タンパク質の部位" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 5853347 ;
+    cat:usedByCount 4 ;
+    cat:usedBy "GlyCosmos_glycoprotein_sites" , "TCarp_site_annotation" , "mcp_glycoprotein_by_glycan" , "mcp_glycoprotein_by_uniprot" ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（毎月 5 日 08:00 JST）" ;
+    rdfs:seeAlso <http://glyconavi.org/glycosmos> .
+
+<http://glyconavi.org/glytoucan> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/glytoucan> ;
+    dcterms:title "GlyTouCan の写し：WURCS・質量・組成" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 2593358 ;
+    cat:usedByCount 1 ;
+    cat:usedBy "GlyTouCan_mass_composition" ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（毎月 6 日 12:00 JST）" ;
+    rdfs:seeAlso <http://glyconavi.org/glytoucan> .
+
+<http://glyconavi.org/glygen-sites> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/glygen-sites> ;
+    dcterms:title "GlyGen の写し：部位ごとの糖鎖の報告" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 6946653 ;
+    cat:usedByCount 0 ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（毎月 7 日 12:00 JST）" ;
+    rdfs:seeAlso <http://glyconavi.org/glygen-sites> .
+
+<http://glyconavi.org/glygen> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/glygen> ;
+    dcterms:title "GlyGen の写し：糖鎖の残基を付ける酵素" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 238537 ;
+    cat:usedByCount 1 ;
+    cat:usedBy "Glycan_enzymes" ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/irregular> ;
+    cat:producedBy "extmirror（GlyGen の新しい版が出たら手で）" ;
+    rdfs:seeAlso <http://glyconavi.org/glygen> .
+
+<http://glyconavi.org/glyconnect> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/glyconnect> ;
+    dcterms:title "GlyConnect の写し" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 618745 ;
+    cat:usedByCount 0 ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（毎月 9 日 01:00 JST）" ;
+    rdfs:seeAlso <http://glyconavi.org/glyconnect> .
+
+<http://glyconavi.org/reactome> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/reactome> ;
+    dcterms:title "Reactome の写し：糖鎖の反応と経路" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 16436 ;
+    cat:usedByCount 5 ;
+    cat:usedBy "Glycan_enzymes" , "Glycan_reactions" , "Reactome_pathway" , "Reactome_pathway_list" , "Reactome_protein_pathways" ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/quarterly> ;
+    cat:producedBy "extmirror（3 か月ごとの 16 日 01:00 JST）" ;
+    rdfs:seeAlso <http://glyconavi.org/reactome> .
+
+<http://glyconavi.org/variant/uniprot> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/variant/uniprot> ;
+    dcterms:title "糖鎖付加部位の変異：UniProt" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 921132 ;
+    cat:usedByCount 2 ;
+    cat:usedBy "Site_variants" , "Variant_sequon_loss" ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（毎月 3 日 08:00 JST）" ;
+    rdfs:seeAlso <http://glyconavi.org/variant/uniprot> ;
+    rdfs:comment "同じ変異は 4 つのグラフで同じ IRI。" .
+
+<http://glyconavi.org/variant/clinvar> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/variant/clinvar> ;
+    dcterms:title "糖鎖付加部位の変異：ClinVar（TogoVar 経由）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 160850 ;
+    cat:usedByCount 2 ;
+    cat:usedBy "Site_variants" , "Variant_sequon_loss" ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（毎月 3 日 08:00 JST）" ;
+    rdfs:seeAlso <http://glyconavi.org/variant/clinvar> .
+
+<http://glyconavi.org/variant/togovar> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/variant/togovar> ;
+    dcterms:title "糖鎖付加部位の変異：TogoVar" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 688913 ;
+    cat:usedByCount 2 ;
+    cat:usedBy "Site_variants" , "Variant_sequon_loss" ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（毎月 3 日 08:00 JST）" ;
+    rdfs:seeAlso <http://glyconavi.org/variant/togovar> .
+
+<http://glyconavi.org/variant/tcga> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/variant/tcga> ;
+    dcterms:title "糖鎖付加部位の変異：TCGA" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 48000 ;
+    cat:usedByCount 2 ;
+    cat:usedBy "Site_variants" , "Variant_sequon_loss" ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/monthly> ;
+    cat:producedBy "extmirror（毎月 3 日 08:00 JST）" ;
+    rdfs:seeAlso <http://glyconavi.org/variant/tcga> .
+
+<http://glyconavi.org/evidence/glycosite-loss> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/evidence/glycosite-loss> ;
+    dcterms:title "変異で糖鎖付加部位が失われる根拠" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 792 ;
+    cat:usedByCount 1 ;
+    cat:usedBy "Glycosite_loss_evidence" ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/irregular> ;
+    cat:producedBy "extmirror（手で）" ;
+    rdfs:seeAlso <http://glyconavi.org/evidence/glycosite-loss> .
+
+<http://glyconavi.org/pdbe> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/pdbe> ;
+    dcterms:title "PDBe の写し：エントリーの記述" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 474534 ;
+    cat:usedByCount 1 ;
+    cat:usedBy "PDBe_entry" ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/irregular> ;
+    cat:producedBy "extmirror（手で）" ;
+    rdfs:seeAlso <http://glyconavi.org/pdbe> ;
+    rdfs:comment "エントリーの IRI は tcarp と同じ。" .
+
+<http://glyconavi.org/links> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/links> ;
+    dcterms:title "遺伝子・タンパク質・疾患の番号の対応" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 140879 ;
+    cat:usedByCount 5 ;
+    cat:usedBy "CDG_genes" , "Disease_links" , "GRGene_proteins" , "Gene_links" , "Glycan_enzymes" ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/irregular> ;
+    cat:producedBy "extmirror（手で）" ;
+    rdfs:seeAlso <http://glyconavi.org/links> .
+
+<http://glyconavi.org/chebi-glytoucan> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/chebi-glytoucan> ;
+    dcterms:title "ChEBI と GlyTouCan の対応（MolWURCS）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 9487 ;
+    cat:usedByCount 3 ;
+    cat:usedBy "Glycan_reactions" , "Reactome_pathway" , "UniProt_protein_enzyme" ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/irregular> ;
+    cat:producedBy "extmirror（手で）" ;
+    rdfs:seeAlso <http://glyconavi.org/chebi-glytoucan> .
+
+<http://glyconavi.org/atlas-human> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/atlas-human> ;
+    dcterms:title "ヒトの N 型糖鎖のアトラス（健康な 74 人・18 臓器）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 1290729 ;
+    cat:usedByCount 0 ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/irregular> ;
+    cat:producedBy "extmirror（論文のデータ。手で）" ;
+    rdfs:seeAlso <http://glyconavi.org/atlas-human> .
+
+<http://glyconavi.org/atlas-mouse> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/atlas-mouse> ;
+    dcterms:title "マウスの N 型糖鎖のアトラス（16 臓器・脳の 7 部位・血清）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 3579753 ;
+    cat:usedByCount 0 ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/irregular> ;
+    cat:producedBy "extmirror（論文のデータ。手で）" ;
+    rdfs:seeAlso <http://glyconavi.org/atlas-mouse> .
+
+<http://glyconavi.org/ontology/pdb> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/ontology/pdb> ;
+    dcterms:title "TCarp の TBox（glyconavi-pdb.ttl）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 156 ;
+    cat:usedByCount 0 ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/irregular> ;
+    cat:producedBy "GitHub glyconavi/ontology" ;
+    rdfs:comment "スキーマ。データではない。" .
+
+<http://glyconavi.org/shapes/pdb> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://glyconavi.org/shapes/pdb> ;
+    dcterms:title "TCarp の SHACL（glyconavi-pdb-shapes.ttl）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 198 ;
+    cat:usedByCount 0 ;
+    dcterms:accrualPeriodicity <http://purl.org/cld/freq/irregular> ;
+    cat:producedBy "GitHub glyconavi/ontology" ;
+    rdfs:comment "スキーマ。データではない。" .
 
 <http://glyconavi.org/Uniprot-Lectin-Reviewed-2026-07-09> a void:Dataset, sd:NamedGraph ;
     sd:name <http://glyconavi.org/Uniprot-Lectin-Reviewed-2026-07-09> ;
-    dcterms:title "UniProt Reviewed レクチン（2026-07-09 更新版）" ;
+    dcterms:title "UniProt Reviewed のレクチン（2026-07-09 に手で入れたもの）" ;
     void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
-    void:vocabulary <http://purl.uniprot.org/core/> ;
+    cat:state "legacy" ;
     cat:status "present" ;
-    rdfs:comment "レクチン結合糖鎖 SPARQLet の突合先。mnemonic(up:mnemonic)=tcarp struct_ref.db_code。" .
+    void:triples 4787 ;
+    cat:usedByCount 0 ;
+    cat:replacedBy <http://glyconavi.org/uniprot/lectins> ;
+    rdfs:comment "2026-12-15 に SPARQLet を UniProt の写し（uniprot/lectins）へ替えた。" .
 
-<http://glyconavi.org/Uniprot-Lectin-Reviewed-2020-06-05> a void:Dataset, sd:NamedGraph ;
-    sd:name <http://glyconavi.org/Uniprot-Lectin-Reviewed-2020-06-05> ;
-    dcterms:title "UniProt Reviewed レクチン（2020-06-05・旧版）" ;
-    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
-    cat:status "present" ; cat:usedByCount 9 ;
-    rdfs:comment "旧世代。1402件。世代管理のため保存。新規は 2026-07-09 版を推奨。" .
-
-<http://glyconavi.org/Uniprot-Glycoprotein-Reviewed-2020-06-05> a void:Dataset, sd:NamedGraph ;
-    sd:name <http://glyconavi.org/Uniprot-Glycoprotein-Reviewed-2020-06-05> ;
-    dcterms:title "UniProt Reviewed 糖タンパク質（2020-06-05）" ;
-    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
-    cat:status "present" ; cat:usedByCount 4 .
-
-# --- 内部/外部ミラーの糖鎖系グラフ（GlycoNAVI Virtuoso 上にローカル保持）---------
+# =============================================================================
+# http://rdf.glycoinfo.org/… ：rdf-resources の RDF/ から一括読み込み（毎月 1 日・15 日、docker-virtuoso）
+# =============================================================================
 <http://rdf.glycoinfo.org/can> a void:Dataset, sd:NamedGraph ;
-    dcterms:title "CAN: Comprehensive glycan name" ; void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
-    cat:status "present" ; cat:usedByCount 3 .
+    sd:name <http://rdf.glycoinfo.org/can> ;
+    dcterms:title "CAN：糖鎖の名前（Comprehensive glycan name）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 5657 ;
+    cat:usedByCount 8 ;
+    cat:usedBy "CAN_List_all" , "CAN_Name_Search" , "CAN_Name_Search_text" , "CAN_Name_Simple_List" , "CAN_Name_WURCS" , "CAN_id_search" , "GlycoNAVI_CAN_glycan_name_search" , "tcarp-can" ;
+    dcterms:created "2021-03-10"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/can_mod-2021-03-10-add-GTC.ttl> .
+
+<http://rdf.glycoinfo.org/cartna> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/cartna> ;
+    dcterms:title "CarTNa：糖鎖の名前" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 5553 ;
+    cat:usedByCount 3 ;
+    cat:usedBy "CarTNaGlycanName" , "CarTNaList" , "cartnalist_all" ;
+    dcterms:created "2018-05-14"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/cartna_tmp_2018-05-14_RDF.ttl.gz> .
+
+<http://rdf.glycoinfo.org/chebi.owl> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/chebi.owl> ;
+    dcterms:title "ChEBI のオントロジー" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 5871014 ;
+    cat:usedByCount 5 ;
+    cat:usedBy "ChEBI_name" , "GTC_CAS" , "GTC_ChEBI" , "GlyTouCan_CAS" , "chebi-glycolipid-list" ;
+    dcterms:created "2022-01-26"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/chebi.owl.gz> .
+
+<http://rdf.glycoinfo.org/dblink-chebi> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/dblink-chebi> ;
+    dcterms:title "ChEBI と GlyTouCan の対応（2018）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 302614 ;
+    cat:usedByCount 6 ;
+    cat:usedBy "ChEBI2GlyTouCan" , "ChEBI_GlyTouCan_List" , "GTC2ChEBI" , "GTC_CAS" , "GTC_ChEBI" , "GlyTouCan_CAS" ;
+    dcterms:created "2018-10-25"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/DBLink-ChEBI_GlycoNAVI_2018-10-25.ttl.gz> .
+
+<http://rdf.glycoinfo.org/glyconavi> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glyconavi> ;
+    dcterms:title "GlycoNAVI のデータベースの対応（ChEBI ほか）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 327026 ;
+    cat:usedByCount 1 ;
+    cat:usedBy "mcp_glycan_dblinks" ;
+    dcterms:created "2018-10-27"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoNAVI_DB_link_ChEBI_2018-10-27.ttl.gz> .
+
 <http://rdf.glycoinfo.org/ed-motif> a void:Dataset, sd:NamedGraph ;
-    dcterms:title "Edwards Lab motif" ; void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
-    cat:status "present" ; cat:usedByCount 3 .
+    sd:name <http://rdf.glycoinfo.org/ed-motif> ;
+    dcterms:title "Edwards Lab の糖鎖のモチーフ" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 1118 ;
+    cat:usedByCount 3 ;
+    cat:usedBy "Motif-EN_Search" , "ed_Motif" , "ed_Motif_synonym" ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/Ed-Motif.ttl> .
+
+<http://rdf.glycoinfo.org/ed-motif-rev20240119.ttl> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/ed-motif-rev20240119.ttl> ;
+    dcterms:title "Edwards Lab の糖鎖のモチーフ（2024-01-19 の改訂）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 2631 ;
+    cat:usedByCount 1 ;
+    cat:usedBy "mcp_glycan_motif_search" ;
+    dcterms:created "2024-01-19"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/ed-motif-rev20240119.ttl.gz> .
+
+<http://rdf.glycoinfo.org/edwardslab-motif-with-gtc> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/edwardslab-motif-with-gtc> ;
+    dcterms:title "Edwards Lab の糖鎖のモチーフと GlyTouCan ID" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 8533 ;
+    cat:usedByCount 2 ;
+    cat:usedBy "Pubdictionaries_Motif" , "tcarp-motif" ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/EdwardsLab-Motif-with-GTC.ttl> .
+
+<http://rdf.glycoinfo.org/glycoabun> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glycoabun> ;
+    dcterms:title "GlycoAbun：糖鎖の存在量" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 19862 ;
+    cat:usedByCount 4 ;
+    cat:usedBy "DiseaseAbunEntry" , "GlycoAbunEntry" , "GlycoAbun_list" , "GlycoDiseaseGlycanEntry" ;
+    dcterms:created "2018-12-12"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoAbun_2018-12-12.ttl.gz> .
+
+<http://rdf.glycoinfo.org/glycoproject> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glycoproject> ;
+    dcterms:title "GlycoProject：糖鎖の研究のプロジェクト" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 957 ;
+    cat:usedByCount 7 ;
+    cat:usedBy "DiseaseAbunEntry" , "GlycoAbunEntry" , "GlycoAbun_list" , "GlycoDiseaseGlycanEntry" , "GlycoDiseaseList" , "GlycoDiseaseTableList" , "GlycoProject_Simple_Entry" ;
+    dcterms:created "2018-12-12"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoProject_2018-12-12.ttl> .
+
+<http://rdf.glycoinfo.org/glycoproject-2019-02-27> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glycoproject-2019-02-27> ;
+    dcterms:title "GlycoProject（2019-02-27）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 2795 ;
+    cat:usedByCount 1 ;
+    cat:usedBy "GlycoDiseaseProjectList" ;
+    dcterms:created "2019-02-27"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoProject-2019-02-27.ttl> .
+
+<http://rdf.glycoinfo.org/glycoproject-2019-08-10> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glycoproject-2019-08-10> ;
+    dcterms:title "GlycoProject（2019-08-10）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 3726 ;
+    cat:usedByCount 1 ;
+    cat:usedBy "GlycoProject_Entry_20190810" ;
+    dcterms:created "2019-08-10"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoProject-2019-08-10_rdf.ttl.gz> .
+
+<http://rdf.glycoinfo.org/glycoproject-2019-08-15> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glycoproject-2019-08-15> ;
+    dcterms:title "GlycoProject（2019-08-15）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 3732 ;
+    cat:usedByCount 2 ;
+    cat:usedBy "DiseaseProjectList" , "GlycoProjects" ;
+    dcterms:created "2019-08-15"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoProject-2019-08-15_rdf.ttl> .
+
+<http://rdf.glycoinfo.org/glycosample> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glycosample> ;
+    dcterms:title "GlycoSample：糖鎖の試料" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 8594 ;
+    cat:usedByCount 23 ;
+    dcterms:created "2018-12-12"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoSample_2018-12-12.ttl> .
+
+<http://rdf.glycoinfo.org/glycosample-2018-10-29> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glycosample-2018-10-29> ;
+    dcterms:title "GlycoSample（2018-10-29）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 2150 ;
+    cat:usedByCount 7 ;
+    cat:usedBy "GlycoSampleList_v2" , "GlycoSampleList_v2_page" , "GlycoSampleList_v2_page_search" , "GlycoSampleList_v2_page_search_criteria" , "GlycoSample_Disease_List_chart" , "GlycoSample_List_Disease_chart" , "GlycoSample_List_chart" ;
+    dcterms:created "2018-10-29"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoSample-2018-10-29.ttl> .
+
+<http://rdf.glycoinfo.org/glycodisease-2019-02-26-17-05> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glycodisease-2019-02-26-17-05> ;
+    dcterms:title "GlycoDisease：疾患と糖鎖（2019-02-26）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 36007 ;
+    cat:usedByCount 6 ;
+    cat:usedBy "DiseaseSample_Entry" , "DiseaseSample_Entry_from_LocalId" , "GlycoDiseaseGlycanEntry" , "GlycoDiseaseList" , "GlycoDiseaseSample_Entry" , "GlycoDiseaseTableList" ;
+    dcterms:created "2019-02-26"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoDisease-2019-02-26-17-05.ttl> .
+
+<http://rdf.glycoinfo.org/glycodiseasesample-2019-02-26-17-05> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glycodiseasesample-2019-02-26-17-05> ;
+    dcterms:title "GlycoDisease の試料（2019-02-26）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 16085 ;
+    cat:usedByCount 6 ;
+    cat:usedBy "DiseaseSample_Entry" , "DiseaseSample_Entry_from_LocalId" , "GlycoDiseaseGlycanEntry" , "GlycoDiseaseList" , "GlycoDiseaseSample_Entry" , "GlycoDiseaseTableList" ;
+    dcterms:created "2019-02-26"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoDiseaseSample-2019-02-26-17-05.ttl> .
+
+<http://rdf.glycoinfo.org/diseaseabun-2019-03-05-11-02> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/diseaseabun-2019-03-05-11-02> ;
+    dcterms:title "疾患の糖鎖の存在量（2019-03-05）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 36007 ;
+    cat:usedByCount 9 ;
+    cat:usedBy "DiseaseAbunEntry" , "DiseaseAbunList" , "DiseaseSample_Entry" , "DiseaseSample_Entry_from_LocalId" , "Disease_uniprot_list" , "GlycoAbun20191129" , "GlycoDiseaseList" , "GlycoDiseaseTableList" , "mcp_get_disease_glycan_abundance" ;
+    dcterms:created "2019-03-05"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/DiseaseAbun-2019-03-05-11-02.ttl> .
+
+<http://rdf.glycoinfo.org/diseaseproject-2019-03-05> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/diseaseproject-2019-03-05> ;
+    dcterms:title "疾患のプロジェクト（2019-03-05）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 1568 ;
+    cat:usedByCount 7 ;
+    cat:usedBy "DiseaseAbunEntry" , "DiseaseAbunList" , "DiseaseProject_Entry" , "DiseaseSample_Entry" , "DiseaseSample_Entry_from_LocalId" , "GlycoAbun20191129" , "GlycoDiseaseList" ;
+    dcterms:created "2019-03-05"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/DiseaseProject-2019-03-05.ttl> .
+
+<http://rdf.glycoinfo.org/diseasesample-2019-03-05-11-02> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/diseasesample-2019-03-05-11-02> ;
+    dcterms:title "疾患の試料（2019-03-05）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 16085 ;
+    cat:usedByCount 9 ;
+    cat:usedBy "DiseaseAbunEntry" , "DiseaseAbunList" , "DiseaseSample_Entry" , "DiseaseSample_Entry_from_LocalId" , "Disease_List_chart" , "Disease_uniprot_list" , "GlycoAbun20191129" , "GlycoDiseaseList" , "GlycoDiseaseTableList" ;
+    dcterms:created "2019-03-05"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/DiseaseSample-2019-03-05-11-02.ttl> .
+
+<http://rdf.glycoinfo.org/glycosylatedaa> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glycosylatedaa> ;
+    dcterms:title "糖鎖が付くアミノ酸" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 79 ;
+    cat:usedByCount 1 ;
+    cat:usedBy "Glycoyalated_Amino_Acids" ;
+    dcterms:created "2020-03-16"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycosylatedAA_20200316.ttl> .
+
+<http://rdf.glycoinfo.org/glycotax> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glycotax> ;
+    dcterms:title "GlycoTax：糖鎖と生物種（GlyConnect・GlyCosmos から）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 158604 ;
+    cat:usedByCount 6 ;
+    cat:usedBy "GlycoTax_gtcid_search" , "GlycoTax_id_search" , "GlycoTax_list" , "GlycoTax_taxid_search" , "GlycoTax_taxonomy_list" , "GlycoTax_taxonomy_search" ;
+    dcterms:created "2021-12-28"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoTax_2021-12-28_GlyConnect_gly-tax_result.tsv.ttl.gz> , <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoTax_2021-12-28_GlyCosmos_gly-tax_result.tsv.ttl.gz> .
+
+<http://rdf.glycoinfo.org/glygen-glyds000064-2019-07-31> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glygen-glyds000064-2019-07-31> ;
+    dcterms:title "GlyGen GLYDS000064（2019-07-31）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 66427 ;
+    cat:usedByCount 1 ;
+    cat:usedBy "GlyGne_Tax_GlyTouCan_Enzyme_Gene" ;
+    dcterms:created "2019-07-31"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlyGen-GLYDS000064-2019-07-31_GlycoNAVI.ttl.gz> .
+
+<http://rdf.glycoinfo.org/glygen-glyds000065-2019-07-31> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glygen-glyds000065-2019-07-31> ;
+    dcterms:title "GlyGen GLYDS000065（2019-07-31）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 77423 ;
+    cat:usedByCount 1 ;
+    cat:usedBy "GlyGne_Tax_GlyTouCan_Enzyme_Gene" ;
+    dcterms:created "2019-07-31"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlyGen-GLYDS000065-2019-07-31_GlycoNAVI.ttl.gz> .
+
+<http://rdf.glycoinfo.org/glytoucan-pubchem> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glytoucan-pubchem> ;
+    dcterms:title "GlyTouCan と PubChem の対応" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 407908 ;
+    cat:usedByCount 1 ;
+    cat:usedBy "Get_accession_number_2_pubchem_sid_text" ;
+    dcterms:created "2016-06-23"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/glytoucan-pubchem_tmp_2016-06-23_ver.0.3.3_glytoucan_pubchem_subm-46215-sids.csv.ttl> .
+
+<http://rdf.glycoinfo.org/grgene> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/grgene> ;
+    dcterms:title "GRGene：糖鎖に関わる遺伝子" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 11149 ;
+    cat:usedByCount 2 ;
+    cat:usedBy "CDG_genes" , "GRGene_List" ;
+    dcterms:created "2018-04-25"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/grgene_20180425.ttl> , <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/grgene_20261217-add.ttl> ;
+    rdfs:comment "2026-12-17 に CDG の遺伝子を足した（grgene_20261217-add.ttl）。" .
+
+<http://rdf.glycoinfo.org/gtc-wurcs> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/gtc-wurcs> ;
+    dcterms:title "GlyTouCan の WURCS（2018）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 146015 ;
+    cat:usedByCount 1 ;
+    cat:usedBy "CarTNaGlycanName" ;
+    dcterms:created "2018-09-28"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GTC-WURCS_20180928.ttl.gz> , <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GTC-WURCS_id.ttl.gz> .
+
+<http://rdf.glycoinfo.org/lipidmaps-bh20eu-20201112> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/lipidmaps-bh20eu-20201112> ;
+    dcterms:title "LIPID MAPS（BioHackathon Europe 2020）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 40272 ;
+    cat:usedByCount 1 ;
+    cat:usedBy "LIPIDMAPS_BH20EU" ;
+    dcterms:created "2020-11-12"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/LIPIDMAPS-BH20EU-20201112.ttl> .
+
+<http://rdf.glycoinfo.org/pdb-gtc> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/pdb-gtc> ;
+    dcterms:title "PDB と GlyTouCan の対応（2019）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 12176 ;
+    cat:usedByCount 1 ;
+    cat:usedBy "PDB-wc-carblink" ;
+    dcterms:created "2019-01-23"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/pdb-gtc_20190123_v2.ttl> .
+
+<http://rdf.glycoinfo.org/pdb-struct-conf-type> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/pdb-struct-conf-type> ;
+    dcterms:title "PDB の二次構造の種類" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 451 ;
+    cat:usedByCount 1 ;
+    cat:usedBy "TCarp_PDB_helix_info_count" ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/pdb-struct-conf-type.ttl> .
+
+<http://rdf.glycoinfo.org/subsumption> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/subsumption> ;
+    dcterms:title "GlyTouCan の糖鎖の包含関係" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 336704 ;
+    cat:usedByCount 2 ;
+    cat:usedBy "Subsumption_BaseComposition_Linkage_define_list" , "Subsumption_search" ;
+    dcterms:created "2021-12-30"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/subsumption_2021-12-30_GlyTouCan-WURCS.txt.nt.gz> .
+
+<http://rdf.glycoinfo.org/glyconavi-statistics> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glyconavi-statistics> ;
+    dcterms:title "TCarp の統計の週のスナップショット" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 4127 ;
+    cat:usedByCount 1 ;
+    cat:usedBy "TCarp_Statistics_History" ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoNAVI-Statistics_2026-12-18.ttl> , <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoNAVI-Statistics_2026-12-20.ttl> ;
+    rdfs:comment "docker-php の stats_snapshot が毎週 rdf-resources にファイルを足す。グラフに入るのは一括読み込みのとき。 ファイルは 20 個（void:dataDump は新しい 2 つ）。" .
+
+<http://rdf.glycoinfo.org/glyconavi-deposition> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glyconavi-deposition> ;
+    dcterms:title "TCarp の登録の年ごとの数" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "current" ;
+    cat:status "present" ;
+    void:triples 52658 ;
+    cat:usedByCount 2 ;
+    cat:usedBy "TCarp_Deposition_by_year" , "TCarp_Exptl_by_year" ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoNAVI-Deposition.ttl> ;
+    rdfs:comment "docker-php の stats_snapshot が毎週 rdf-resources のファイルを置き換える。グラフに入るのは一括読み込みのとき。" .
+
+<http://rdf.glycoinfo.org/diseaseabun-2020-06-25-11-36> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/diseaseabun-2020-06-25-11-36> ;
+    dcterms:title "疾患の糖鎖の存在量（2020-06-25）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 56190 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2020-06-25"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/DiseaseAbun-2020-06-25-11-36.ttl> ;
+    rdfs:comment "SPARQLet は 2019-03-05 の版を読む。" .
+
+<http://rdf.glycoinfo.org/diseasesample-2020-06-25-11-36> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/diseasesample-2020-06-25-11-36> ;
+    dcterms:title "疾患の試料（2020-06-25）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 3581 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2020-06-25"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/DiseaseSample-2020-06-25-11-36.ttl> ;
+    rdfs:comment "SPARQLet は 2019-03-05 の版を読む。" .
+
+<http://rdf.glycoinfo.org/samplestate-2020-06-25-11-36> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/samplestate-2020-06-25-11-36> ;
+    dcterms:title "試料の状態（2020-06-25）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 3114 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2020-06-25"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/SampleState-2020-06-25-11-36.ttl> .
+
+<http://rdf.glycoinfo.org/biohackathon2017-glycosample> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/biohackathon2017-glycosample> ;
+    dcterms:title "BioHackathon 2017 の GlycoSample" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 33 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2017-09-13"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/Biohackathon2017-GlycoSample.ttl> .
+
+<http://rdf.glycoinfo.org/glycoabun-pmid2209620-olh-alpha> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glycoabun-pmid2209620-olh-alpha> ;
+    dcterms:title "GlycoAbun：PMID 2209620（oLH α）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 571 ;
+    cat:usedByCount 0 ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoAbun-PMID2209620-oLH-alpha.ttl> .
+
+<http://rdf.glycoinfo.org/glycoabun-pmid7372628-gs-14> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glycoabun-pmid7372628-gs-14> ;
+    dcterms:title "GlycoAbun：PMID 7372628（GS-14）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 297 ;
+    cat:usedByCount 0 ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoAbun-PMID7372628-GS-14_RC-2.ttl> .
+
+<http://rdf.glycoinfo.org/carbbank> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/carbbank> ;
+    dcterms:title "CarbBank" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 859215 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2019-03-11"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/carbbank_2019-03-11.ttl.gz> .
+
+<http://rdf.glycoinfo.org/glycomedb> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glycomedb> ;
+    dcterms:title "GlycomeDB" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 518773 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2012-09-07"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/glycomedb_20120907.ttl.gz> .
+
+<http://rdf.glycoinfo.org/glyconavi-carint> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glyconavi-carint> ;
+    dcterms:title "GlycoNAVI CarInt 1.1" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 31896 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2015-10-05"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoNAVI-Carint_2015-10-05_23-12-28.ttl.gz> ;
+    rdfs:comment "CarInt 1.0（carint）は 2026-12-23 に外した。" .
+
+<http://rdf.glycoinfo.org/glyconavi-smsa> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glyconavi-smsa> ;
+    dcterms:title "GlycoNAVI SMSA" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 10570 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2015-10-06"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoNAVI-SMSA_2015-10-06_00-23-40.ttl.gz> ;
+    rdfs:comment "smsa と中身が違う。" .
+
+<http://rdf.glycoinfo.org/smsa> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/smsa> ;
+    dcterms:title "SMSA" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 10167 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2015-09-09"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/smsa_tmp_2015-09-09_12-00-34_GlycoNAVI-SMSA.ttl.gz> ;
+    rdfs:comment "glyconavi-smsa と中身が違う。" .
+
+<http://rdf.glycoinfo.org/glyconavi-str> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glyconavi-str> ;
+    dcterms:title "GlycoNAVI の構造" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 8214 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2021-01-13"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoNAVI-STR_2021-01-13-01-41-52.ttl.gz> .
+
+<http://rdf.glycoinfo.org/glyconavi-syns> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glyconavi-syns> ;
+    dcterms:title "GlycoNAVI の同義語" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 188685 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2015-10-05"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlycoNAVI-Syns_2015-10-05_22-57-50.ttl.gz> .
+
+<http://rdf.glycoinfo.org/mole-label> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/mole-label> ;
+    dcterms:title "分子のラベル" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 46 ;
+    cat:usedByCount 0 ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/mole-label.ttl> .
+
+<http://rdf.glycoinfo.org/uniprot-kw-0328-human> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/uniprot-kw-0328-human> ;
+    dcterms:title "UniProt のキーワード KW-0328（糖転移酵素）のヒト" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 644576 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2022-12-07"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/uniprot-KW-0328-Human_compressed_true_download_true_format_rdf_query__28_28keyword-2022.12.07-05.37.33.32.rdf.gz> ;
+    cat:replacedBy <http://glyconavi.org/uniprot/glycosyltransferases> .
+
+<http://rdf.glycoinfo.org/wurcs-rdf-0.5> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/wurcs-rdf-0.5> ;
+    dcterms:title "WURCS-RDF 0.5.1・0.5.2（2019-09-05）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 493138 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2019-09-05"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/WURCS-RDF-0.5.1-20190905_.ttl.gz> , <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/WURCS-RDF-0.5.2-20190905_.ttl.gz> ;
+    cat:replacedBy <http://glyconavi.org/glytoucan> .
+
+<http://rdf.glycoinfo.org/wurcs-ms-rdf-0> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/wurcs-ms-rdf-0> ;
+    dcterms:title "WURCS-MS-RDF 0.2（2019-09-05）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 3513 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2019-09-05"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/WURCS-MS-RDF-0.2-20190905_.ttl.gz> ;
+    cat:replacedBy <http://glyconavi.org/glytoucan> .
+
+<http://rdf.glycoinfo.org/wurcs-seq-rdf-0> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/wurcs-seq-rdf-0> ;
+    dcterms:title "WURCS-SEQ-RDF 0.3（2019-09-05）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 273761 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2019-09-05"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/WURCS-SEQ-RDF-0.3-20190905_.ttl.gz> ;
+    cat:replacedBy <http://glyconavi.org/glytoucan> .
+
+<http://rdf.glycoinfo.org/2018-12-13-glytoucan-wurcs-tax9606-20220805wurcs-rdf-0.5.1.ttl> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/2018-12-13-glytoucan-wurcs-tax9606-20220805wurcs-rdf-0.5.1.ttl> ;
+    dcterms:title "GlyTouCan の WURCS-RDF 0.5.1（ヒト、2022-08-05）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 353966 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2022-08-05"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/2018-12-13-GlyTouCan-WURCS-tax9606-20220805WURCS-RDF-0.5.1.ttl.gz> ;
+    cat:replacedBy <http://glyconavi.org/glytoucan> .
+
+<http://rdf.glycoinfo.org/glytoucan-human-mouse-wurcs-rdf-051> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glytoucan-human-mouse-wurcs-rdf-051> ;
+    dcterms:title "GlyTouCan の WURCS-RDF 0.5.1（ヒト・マウス、2022）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 302236 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2022-02-08"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlyTouCan-Human-Mouse-WURCS-RDF-051_s.ttl.gz> ;
+    cat:replacedBy <http://glyconavi.org/glytoucan> ;
+    rdfs:comment "WURCS-RDF の文書の SPARQL の例が使う。" .
+
+<http://rdf.glycoinfo.org/glytoucan-human-mouse-wurcs-rdf-052> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glytoucan-human-mouse-wurcs-rdf-052> ;
+    dcterms:title "GlyTouCan の WURCS-RDF 0.5.2（ヒト・マウス、2022）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 145649 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2022-02-09"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlyTouCan-Human-Mouse-WURCS-RDF-052_s.ttl.gz> ;
+    cat:replacedBy <http://glyconavi.org/glytoucan> ;
+    rdfs:comment "WURCS-RDF の文書の SPARQL の例が使う。" .
+
+<http://rdf.glycoinfo.org/glytoucan-human-mouse-wurcs-ms-rdf-02> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glytoucan-human-mouse-wurcs-ms-rdf-02> ;
+    dcterms:title "GlyTouCan の WURCS-MS-RDF 0.2（ヒト・マウス、2022）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 3212 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2022-02-08"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlyTouCan-Human-Mouse-WURCS-MS-RDF-02_s.ttl.gz> ;
+    cat:replacedBy <http://glyconavi.org/glytoucan> ;
+    rdfs:comment "WURCS-RDF の文書の SPARQL の例が使う。" .
+
+<http://rdf.glycoinfo.org/glytoucan-human-mouse-wurcs-seq-rdf-03> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://rdf.glycoinfo.org/glytoucan-human-mouse-wurcs-seq-rdf-03> ;
+    dcterms:title "GlyTouCan の WURCS-SEQ-RDF 0.3（ヒト・マウス、2022）" ;
+    void:sparqlEndpoint <https://sparql.glyconavi.org/sparql> ;
+    cat:state "legacy" ;
+    cat:status "present" ;
+    void:triples 234227 ;
+    cat:usedByCount 0 ;
+    dcterms:created "2022-02-08"^^xsd:date ;
+    cat:producedBy "rdf-resources の一括読み込み（docker-virtuoso の rdf-bulkload）" ;
+    void:dataDump <https://gitlab.com/glyconavi/rdf-resources/-/raw/main/RDF/GlyTouCan-Human-Mouse-WURCS-SEQ-RDF-03_s.ttl.gz> ;
+    cat:replacedBy <http://glyconavi.org/glytoucan> ;
+    rdfs:comment "WURCS-RDF の文書の SPARQL の例が使う。" .
 
 # =============================================================================
-# 【要対応】default 参照されるが公開エンドポイントに現存しないグラフ
-# 2026-07-10 ASK で不在確認。内部 glycosite-virtuoso 限定 or 統合済み(→tcarp)の可能性。
-# これらを既定にする SPARQLet は、未指定だと 0 件になりうる。
+# 本番から外したグラフ（retired）。古いクエリが 0 件を返すときの手がかり
 # =============================================================================
+<http://rdf.glycoinfo.org/2018-12-13-glytoucan-wurcs-tax9606-20220805wurcs-ms-rdf-0.2.ttl> a void:Dataset ;
+    dcterms:title "GlyTouCan の WURCS-MS-RDF 0.2（ヒト、2022-08-05）" ;
+    cat:state "retired" ;
+    cat:status "absent" ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
+    cat:replacedBy <http://rdf.glycoinfo.org/wurcs-ms-rdf-0> ;
+    rdfs:comment "wurcs-ms-rdf-0 と同じ中身。" .
+
+<http://rdf.glycoinfo.org/2018-12-13-glytoucan-wurcs-tax9606-20220805wurcs-seq-rdf-0.3.ttl> a void:Dataset ;
+    dcterms:title "GlyTouCan の WURCS-SEQ-RDF 0.3（ヒト、2022-08-05）" ;
+    cat:state "retired" ;
+    cat:status "absent" ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
+    cat:replacedBy <http://rdf.glycoinfo.org/wurcs-seq-rdf-0> ;
+    rdfs:comment "wurcs-seq-rdf-0 と同じ件数。" .
+
+<http://rdf.glycoinfo.org/carint> a void:Dataset ;
+    dcterms:title "GlycoNAVI CarInt 1.0" ;
+    cat:state "retired" ;
+    cat:status "absent" ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
+    cat:replacedBy <http://rdf.glycoinfo.org/glyconavi-carint> .
+
+<http://rdf.glycoinfo.org/glycoabun-2018-10-20> a void:Dataset ;
+    dcterms:title "GlycoAbun（2018-10-20）" ;
+    cat:state "retired" ;
+    cat:status "absent" ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
+    cat:replacedBy <http://rdf.glycoinfo.org/glycoabun> .
+
+<http://rdf.glycoinfo.org/glycoabun-20180922> a void:Dataset ;
+    dcterms:title "GlycoAbun（2018-09-22）" ;
+    cat:state "retired" ;
+    cat:status "absent" ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
+    cat:replacedBy <http://rdf.glycoinfo.org/glycoabun> .
+
+<http://rdf.glycoinfo.org/glycoproject-2018-10-20> a void:Dataset ;
+    dcterms:title "GlycoProject（2018-10-20）" ;
+    cat:state "retired" ;
+    cat:status "absent" ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
+    cat:replacedBy <http://rdf.glycoinfo.org/glycoproject> .
+
+<http://rdf.glycoinfo.org/glycoproject-2018-10-29> a void:Dataset ;
+    dcterms:title "GlycoProject（2018-10-29）" ;
+    cat:state "retired" ;
+    cat:status "absent" ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
+    cat:replacedBy <http://rdf.glycoinfo.org/glycoproject> .
+
+<http://rdf.glycoinfo.org/glycoproject-20180922> a void:Dataset ;
+    dcterms:title "GlycoProject（2018-09-22）" ;
+    cat:state "retired" ;
+    cat:status "absent" ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
+    cat:replacedBy <http://rdf.glycoinfo.org/glycoproject> .
+
+<http://rdf.glycoinfo.org/glycosample-2018-10-20> a void:Dataset ;
+    dcterms:title "GlycoSample（2018-10-20）" ;
+    cat:state "retired" ;
+    cat:status "absent" ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
+    cat:replacedBy <http://rdf.glycoinfo.org/glycosample> .
+
+<http://rdf.glycoinfo.org/glycosample-20180922> a void:Dataset ;
+    dcterms:title "GlycoSample（2018-09-22）" ;
+    cat:state "retired" ;
+    cat:status "absent" ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
+    cat:replacedBy <http://rdf.glycoinfo.org/glycosample> .
+
+<http://glyconavi.org/Uniprot-Lectin-Reviewed-2020-06-05> a void:Dataset ;
+    dcterms:title "UniProt Reviewed のレクチン（2020-06-05）" ;
+    cat:state "retired" ;
+    cat:status "absent" ;
+    cat:replacedBy <http://glyconavi.org/uniprot/lectins> ;
+    rdfs:comment "2026-07-10 には在った。SPARQLet は 2026-12-15 に写しへ替えた。" .
+
+<http://glyconavi.org/Uniprot-Glycoprotein-Reviewed-2020-06-05> a void:Dataset ;
+    dcterms:title "UniProt Reviewed の糖タンパク質（2020-06-05）" ;
+    cat:state "retired" ;
+    cat:status "absent" ;
+    cat:replacedBy <http://glyconavi.org/uniprot/glycoproteins> ;
+    rdfs:comment "2026-07-10 には在った。" .
+
 <http://glyconavi.org/pdb/20200604> a void:Dataset ;
-    dcterms:title "PDB解析スナップショット 2020-06-04（レガシー）" ;
-    cat:status "absent" ; cat:usedByCount 16 ;
-    rdfs:comment "公開側に不在。tcarp へ統合済みと推定。default を tcarp へ更新するか内部で要確認。" .
+    dcterms:title "PDB の解析のスナップショット（2020-06-04）" ;
+    cat:state "retired" ;
+    cat:status "absent" ;
+    cat:replacedBy <http://glyconavi.org/tcarp> ;
+    rdfs:comment "2026-07-10 には既に無かった。" .
+
 <http://glyconavi.org/pdb/20190810> a void:Dataset ;
-    dcterms:title "PDB解析スナップショット 2019-08-10（レガシー）" ;
-    cat:status "absent" ; cat:usedByCount 15 ;
-    rdfs:comment "公開側に不在。同上。" .
+    dcterms:title "PDB の解析のスナップショット（2019-08-10）" ;
+    cat:state "retired" ;
+    cat:status "absent" ;
+    cat:replacedBy <http://glyconavi.org/tcarp> ;
+    rdfs:comment "2026-07-10 には既に無かった。" .
+
 <http://glyconavi.org/pdb/20200612> a void:Dataset ;
-    dcterms:title "PDB解析スナップショット 2020-06-12（レガシー）" ;
-    cat:status "absent" ; cat:usedByCount 4 .
+    dcterms:title "PDB の解析のスナップショット（2020-06-12）" ;
+    cat:state "retired" ;
+    cat:status "absent" ;
+    cat:replacedBy <http://glyconavi.org/tcarp> ;
+    rdfs:comment "2026-07-10 には既に無かった。" .
+
 <http://glyconavi.org/pdb/20200622-v1.3.1> a void:Dataset ;
-    dcterms:title "PDB解析スナップショット 2020-06-22 v1.3.1（レガシー）" ;
-    cat:status "absent" ; cat:usedByCount 1 .
+    dcterms:title "PDB の解析のスナップショット（2020-06-22、v1.3.1）" ;
+    cat:state "retired" ;
+    cat:status "absent" ;
+    cat:replacedBy <http://glyconavi.org/tcarp> ;
+    rdfs:comment "2026-07-10 には既に無かった。" .
+
 <http://glyconavi.org/disease/> a void:Dataset ;
-    dcterms:title "disease（旧グラフ名）" ;
-    cat:status "absent" ; cat:usedByCount 3 ;
-    rdfs:comment "公開側に不在。疾患系は rdf.glycoinfo.org/disease* 群に存在。default 要見直し。" .
+    dcterms:title "disease（古いグラフの名前）" ;
+    cat:state "retired" ;
+    cat:status "absent" ;
+    rdfs:comment "2026-07-10 には既に無かった。疾患の糖鎖は rdf.glycoinfo.org の disease* のグラフにある。" .
+
+# =============================================================================
+# Virtuoso が自分で持つグラフ（system）
+# =============================================================================
+<http://www.openlinksw.com/schemas/virtrdf#> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://www.openlinksw.com/schemas/virtrdf#> ;
+    dcterms:title "Virtuoso の内部（RDF Views の定義）" ;
+    cat:state "system" ;
+    cat:status "present" .
+
+<http://www.w3.org/2002/07/owl#> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://www.w3.org/2002/07/owl#> ;
+    dcterms:title "OWL の語彙（Virtuoso が入れたもの）" ;
+    cat:state "system" ;
+    cat:status "present" .
+
+<http://www.w3.org/ns/ldp#> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://www.w3.org/ns/ldp#> ;
+    dcterms:title "LDP の語彙（Virtuoso が入れたもの）" ;
+    cat:state "system" ;
+    cat:status "present" .
+
+<urn:activitystreams-owl:map> a void:Dataset, sd:NamedGraph ;
+    sd:name <urn:activitystreams-owl:map> ;
+    dcterms:title "Virtuoso の内部" ;
+    cat:state "system" ;
+    cat:status "present" .
+
+<urn:core:services:sparql> a void:Dataset, sd:NamedGraph ;
+    sd:name <urn:core:services:sparql> ;
+    dcterms:title "Virtuoso の内部（SPARQL のサービスの記述）" ;
+    cat:state "system" ;
+    cat:status "present" .
+
+<http://localhost:8890/DAV/> a void:Dataset, sd:NamedGraph ;
+    sd:name <http://localhost:8890/DAV/> ;
+    dcterms:title "Virtuoso の内部（WebDAV）" ;
+    cat:state "system" ;
+    cat:status "present" .
