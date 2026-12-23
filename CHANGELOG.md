@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added
+- 糖鎖の役割 `gnpdb:GlycanRole`・`gnpdb:has_glycan_role` と、6 つの値（glycosylation・detergent・glycolipid・
+  ligand_conjugate・sugar_compound・free_saccharide）を `pdb/glyconavi-pdb.ttl` に、その形を
+  `pdb/glyconavi-pdb-shapes.ttl` の `PDBModelGlycanShape` に足した（PDB2Glycan 1.7.11、glyconavi/tcarprdf#26）。
+
 ### Changed
 - VoID カタログ `catalog/catalog-void.ttl` を v0.2 に（2026-12-23）。本番のエンドポイントの全グラフ（95）と、
   外したグラフ（17）に状態 `cat:state`（current・legacy・retired・system）を付けた。トリプル数・読んでいる

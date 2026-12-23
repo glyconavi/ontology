@@ -77,6 +77,27 @@ gnpdb:GlycanType
     rdfs:comment "糖鎖結合様式の型ノード（N型 / O型 等）。has_glycan_type の値。"@ja ;
     rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
 
+gnpdb:GlycanRole
+    a owl:Class ;
+    rdfs:label "glycan role"@en ;
+    rdfs:comment "構造の中での糖鎖の役割（PDB2Glycan 1.7.11 から）。has_glycan_role の値。上から順に最初に当てはまるもの：glycosylation（polymer に結合）・detergent（界面活性剤のアルキル配糖体）・glycolipid（DGD・LMG・SQD）・ligand_conjugate（non-polymer に結合）・sugar_compound（化合物の中の結合）・free_saccharide（結合なし）。"@ja ;
+    skos:definition "The role of a glycan in the structure: glycosylation, detergent, glycolipid, ligand conjugate, sugar compound or free saccharide."@en ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
+
+# GlycanRole の値（IRI は http://glycoinfo.org/pdb/type/glycan_role/{role}、rdfs:label に役割の名前）
+<http://glycoinfo.org/pdb/type/glycan_role/glycosylation> a gnpdb:GlycanRole ; rdfs:label "glycosylation" ;
+    rdfs:comment "タンパク質・核酸（polymer）に共有結合した糖鎖（糖鎖修飾）。"@ja .
+<http://glycoinfo.org/pdb/type/glycan_role/detergent> a gnpdb:GlycanRole ; rdfs:label "detergent" ;
+    rdfs:comment "膜タンパク質の可溶化に使う C7 以上のアルキル配糖体（LMT・LMU・DMU・UMQ・BOG・BNG・HTG・SOG・B7G・MA4・CM5・10M・LMO）。"@ja .
+<http://glycoinfo.org/pdb/type/glycan_role/glycolipid> a gnpdb:GlycanRole ; rdfs:label "glycolipid" ;
+    rdfs:comment "糖脂質（DGD・LMG・SQD）。"@ja .
+<http://glycoinfo.org/pdb/type/glycan_role/ligand_conjugate> a gnpdb:GlycanRole ; rdfs:label "ligand_conjugate" ;
+    rdfs:comment "ほかのリガンド（non-polymer）に付いた糖。"@ja .
+<http://glycoinfo.org/pdb/type/glycan_role/sugar_compound> a gnpdb:GlycanRole ; rdfs:label "sugar_compound" ;
+    rdfs:comment "糖を含む化合物（結合が化合物の中、in-component）。メチル配糖体・糖リン酸・ヌクレオチド糖など。"@ja .
+<http://glycoinfo.org/pdb/type/glycan_role/free_saccharide> a gnpdb:GlycanRole ; rdfs:label "free_saccharide" ;
+    rdfs:comment "結合していない糖（オリゴ糖・単糖のリガンド）。"@ja .
+
 # 鎖（chain）ノードの実クラス。TCarpEntry から has_strand で参照され、
 # GlycosylationSite から is_on_strand で参照される。共通上位クラスは実データに無い。
 gnpdb:PolypeptideL a owl:Class ; rdfs:label "polypeptide (L)"@en ;
@@ -151,6 +172,14 @@ gnpdb:has_glycan_type
     rdfs:range gnpdb:GlycanType ;
     rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
     # domain は省略（複数クラスで使われる可能性。SHACLで表現）。
+
+gnpdb:has_glycan_role
+    a owl:ObjectProperty ;
+    rdfs:label "has glycan role"@en ;
+    rdfs:comment "構造の中での糖鎖の役割。1 つの PDBModelGlycan に 1 つ（PDB2Glycan 1.7.11 から）。"@ja ;
+    rdfs:domain gnpdb:PDBModelGlycan ;
+    rdfs:range gnpdb:GlycanRole ;
+    rdfs:isDefinedBy <http://glyconavi.org/ontology/pdb> .
 
 gnpdb:has_strand
     a owl:ObjectProperty ;
