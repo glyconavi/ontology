@@ -59,6 +59,13 @@ gnsh:PDBModelGlycanShape
         sh:class gnpdb:GlycosylationSite ; sh:maxCount 1 ;               # [verified] 0..1
         sh:description "存在すれば共有結合(グリコシル化)型、無ければ非共有結合リガンド。判別軸。" ] ;
     sh:property [
+        sh:path gnpdb:has_glycan_role ; sh:name "glycan role" ;
+        sh:class gnpdb:GlycanRole ; sh:maxCount 1 ; sh:severity sh:Info ;
+        sh:in ( <http://glycoinfo.org/pdb/type/glycan_role/glycosylation> <http://glycoinfo.org/pdb/type/glycan_role/detergent>
+                <http://glycoinfo.org/pdb/type/glycan_role/glycolipid> <http://glycoinfo.org/pdb/type/glycan_role/ligand_conjugate>
+                <http://glycoinfo.org/pdb/type/glycan_role/sugar_compound> <http://glycoinfo.org/pdb/type/glycan_role/free_saccharide> ) ;
+        sh:description "構造の中での役割（PDB2Glycan 1.7.11 から。前の版で作ったエントリーには無い）。" ] ;
+    sh:property [
         sh:path sio:SIO_000369 ; sh:name "component CCD" ;
         sh:nodeKind sh:IRI ; sh:severity sh:Info ;
         sh:description "構成する化学成分(CCD, rdf.wwpdb.org/cc/*)。" ] ;
