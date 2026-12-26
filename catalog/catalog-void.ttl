@@ -1283,7 +1283,7 @@ cat:GlycoInfo    a sd:Service ; sd:endpoint <https://sparql.glycoinfo.org/sparql
     dcterms:title "GlyTouCan の WURCS-MS-RDF 0.2（ヒト、2022-08-05）" ;
     cat:state "retired" ;
     cat:status "absent" ;
-    cat:retiredOn "2026-12-27"^^xsd:date ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
     cat:replacedBy <http://rdf.glycoinfo.org/wurcs-ms-rdf-0> ;
     rdfs:comment "wurcs-ms-rdf-0 と同じ中身。" .
 
@@ -1291,7 +1291,7 @@ cat:GlycoInfo    a sd:Service ; sd:endpoint <https://sparql.glycoinfo.org/sparql
     dcterms:title "GlyTouCan の WURCS-SEQ-RDF 0.3（ヒト、2022-08-05）" ;
     cat:state "retired" ;
     cat:status "absent" ;
-    cat:retiredOn "2026-12-27"^^xsd:date ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
     cat:replacedBy <http://rdf.glycoinfo.org/wurcs-seq-rdf-0> ;
     rdfs:comment "wurcs-seq-rdf-0 と同じ件数。" .
 
@@ -1299,56 +1299,56 @@ cat:GlycoInfo    a sd:Service ; sd:endpoint <https://sparql.glycoinfo.org/sparql
     dcterms:title "GlycoNAVI CarInt 1.0" ;
     cat:state "retired" ;
     cat:status "absent" ;
-    cat:retiredOn "2026-12-27"^^xsd:date ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
     cat:replacedBy <http://rdf.glycoinfo.org/glyconavi-carint> .
 
 <http://rdf.glycoinfo.org/glycoabun-2018-10-20> a void:Dataset ;
     dcterms:title "GlycoAbun（2018-10-20）" ;
     cat:state "retired" ;
     cat:status "absent" ;
-    cat:retiredOn "2026-12-27"^^xsd:date ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
     cat:replacedBy <http://rdf.glycoinfo.org/glycoabun> .
 
 <http://rdf.glycoinfo.org/glycoabun-20180922> a void:Dataset ;
     dcterms:title "GlycoAbun（2018-09-22）" ;
     cat:state "retired" ;
     cat:status "absent" ;
-    cat:retiredOn "2026-12-27"^^xsd:date ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
     cat:replacedBy <http://rdf.glycoinfo.org/glycoabun> .
 
 <http://rdf.glycoinfo.org/glycoproject-2018-10-20> a void:Dataset ;
     dcterms:title "GlycoProject（2018-10-20）" ;
     cat:state "retired" ;
     cat:status "absent" ;
-    cat:retiredOn "2026-12-27"^^xsd:date ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
     cat:replacedBy <http://rdf.glycoinfo.org/glycoproject> .
 
 <http://rdf.glycoinfo.org/glycoproject-2018-10-29> a void:Dataset ;
     dcterms:title "GlycoProject（2018-10-29）" ;
     cat:state "retired" ;
     cat:status "absent" ;
-    cat:retiredOn "2026-12-27"^^xsd:date ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
     cat:replacedBy <http://rdf.glycoinfo.org/glycoproject> .
 
 <http://rdf.glycoinfo.org/glycoproject-20180922> a void:Dataset ;
     dcterms:title "GlycoProject（2018-09-22）" ;
     cat:state "retired" ;
     cat:status "absent" ;
-    cat:retiredOn "2026-12-27"^^xsd:date ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
     cat:replacedBy <http://rdf.glycoinfo.org/glycoproject> .
 
 <http://rdf.glycoinfo.org/glycosample-2018-10-20> a void:Dataset ;
     dcterms:title "GlycoSample（2018-10-20）" ;
     cat:state "retired" ;
     cat:status "absent" ;
-    cat:retiredOn "2026-12-27"^^xsd:date ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
     cat:replacedBy <http://rdf.glycoinfo.org/glycosample> .
 
 <http://rdf.glycoinfo.org/glycosample-20180922> a void:Dataset ;
     dcterms:title "GlycoSample（2018-09-22）" ;
     cat:state "retired" ;
     cat:status "absent" ;
-    cat:retiredOn "2026-12-27"^^xsd:date ;
+    cat:retiredOn "2026-12-23"^^xsd:date ;
     cat:replacedBy <http://rdf.glycoinfo.org/glycosample> .
 
 <http://glyconavi.org/Uniprot-Lectin-Reviewed-2020-06-05> a void:Dataset ;
