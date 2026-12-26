@@ -1,6 +1,6 @@
 # GlycoNAVI の名前付きグラフの目録（VoID v0.2）
 
-2026-12-23 に作り直した（v0.1 は 2026-07-10）。GlycoNAVI の SPARQL エンドポイント
+2026-12-23 に作り直した（v0.1 は 2026-07-10、いまの数は 2026-12-27）。GlycoNAVI の SPARQL エンドポイント
 `https://sparql.glyconavi.org/sparql` の**全グラフ**を、状態・トリプル数・読んでいる SPARQLet・
 更新の間隔・作り手・データの日付と一緒に並べる。`{{graph}}` の値を選ぶとき（人・LLM・MCP）と、
 グラフを外すかどうかを決めるときに使う。
@@ -15,13 +15,13 @@ Turtle 版：[catalog-void.ttl](../catalog/catalog-void.ttl)（VoID と SPARQL S
 
 | `cat:state` | 意味 | 数 |
 |---|---|---:|
-| `current` | 定期に作り直す写し・解析か、SPARQLet が読んでいる固定のデータ | 65 |
+| `current` | 定期に作り直す写し・解析か、SPARQLet が読んでいる固定のデータ | 70 |
 | `legacy` | どの SPARQLet・頁も読んでいない古い版。消さずに残す（代わりは `cat:replacedBy`） | 24 |
 | `retired` | 本番から外した（`cat:status "absent"`）。元のファイルは rdf-resources の `retired/RDF/` | 17 |
 | `system` | Virtuoso が自分で持つグラフ | 6 |
 
-- 数え方（2026-12-23）：`void:triples` は本番の `COUNT`。`cat:usedByCount`・`cat:usedBy` は、docker-sparqlist の
-  master の SPARQLet（321）のうち、グラフの IRI を書いているもの（名前の空間として書いているものは数えない）。
+- 数え方（2026-12-27）：`void:triples` は本番の `COUNT`。`cat:usedByCount`・`cat:usedBy` は、docker-sparqlist の
+  master の SPARQLet（360）のうち、グラフの IRI を書いているもの（名前の空間として書いているものは数えない）。
   頁（docker-php）が SPARQLet を通さずに読むのは `gn:gpi`・`gn:links`・`gn:tcarp`・`rg:glyconavi-statistics` だけ
 - 毎週・毎月作り直すグラフ X には、入れ替えのときだけ使う空の `X/prev` がある（目録には書かない）
 - **2026-12-23 に外したもの**：同じ中身の別名と、使われているグラフの古い版、10 個（§4）。どの SPARQLet も読んでおらず、
@@ -50,9 +50,9 @@ Turtle 版：[catalog-void.ttl](../catalog/catalog-void.ttl)（VoID と SPARQL S
   docker-virtuoso の `rdf-bulkload`）で入る。データの日付（ファイル名かデータの中の日付）を `dcterms:created` に、
   ファイルを `void:dataDump` に書いた。rdf-resources の多くのファイルは 2021-10-03 にまとめて入ったので、
   入った日はデータの日付ではない。日付の分からないもの（`ed-motif`・`mole-label` など）は書いていない。
-- `rg:glyconavi-statistics`・`rg:glyconavi-deposition` は docker-php の `stats_snapshot` が毎週 rdf-resources に
-  ファイルを足す・置き換えるが、グラフに入るのは次の一括読み込みのとき。
-  `rg:glyconavi-siteevidence`（部位の照合、docker-php が毎週直接入れる）は 2026-12-24 の回から入るので、まだ目録に無い。
+- `rg:glyconavi-statistics`・`rg:glyconavi-deposition`・`rg:glyconavi-siteevidence`（部位の照合）は、docker-php の
+  `stats_snapshot` が毎週、グラフにじかに入れ、rdf-resources にもファイルを積む（統計は足す、ほかの 2 つは置き換える）。
+  `rg:` のグラフでは、この 3 つにだけ `dcterms:accrualPeriodicity`（毎週）を書いた。
 
 ## 3. グラフの一覧
 
@@ -65,24 +65,28 @@ Turtle 版：[catalog-void.ttl](../catalog/catalog-void.ttl)（VoID と SPARQL S
 | グラフ | 状態 | トリプル | SPARQLet | 更新 | 作り手 |
 |---|---|---:|---:|---|---|
 | `gn:Uniprot-Lectin-Reviewed-2026-07-09` | legacy | 4,787 | 0 | — | — |
-| `gn:atlas-human` | current | 1,290,729 | 0 | 不定期 | extmirror（論文のデータ。手で） |
-| `gn:atlas-mouse` | current | 3,579,753 | 0 | 不定期 | extmirror（論文のデータ。手で） |
+| `gn:alphafold` | current | 2,205,795 | 1 | 毎月 | extmirror（毎月 10 日 01:00 JST） |
+| `gn:atlas-human` | current | 1,290,729 | 3 | 不定期 | extmirror（論文のデータ。手で） |
+| `gn:atlas-mouse` | current | 3,579,753 | 3 | 不定期 | extmirror（論文のデータ。手で） |
 | `gn:catalog` | current | — | — | — | GitHub glyconavi/ontology（docker-virtuoso の load-ontology で入れる） |
-| `gn:chebi-glytoucan` | current | 9,487 | 3 | 不定期 | extmirror（手で） |
+| `gn:chebi-glytoucan` | current | 9,487 | 4 | 不定期 | extmirror（手で） |
 | `gn:evidence/glycosite-loss` | current | 792 | 1 | 不定期 | extmirror（手で） |
-| `gn:glyconnect` | current | 618,745 | 0 | 毎月 | extmirror（毎月 9 日 01:00 JST） |
+| `gn:glycan-motifs` | current | 98,130 | 1 | 不定期 | extmirror（GlyGen の新しい版が出たら手で） |
+| `gn:glycan-species` | current | 215,940 | 4 | 不定期 | extmirror（GlyGen の新しい版が出たら手で） |
+| `gn:glyconnect` | current | 618,745 | 5 | 毎月 | extmirror（毎月 9 日 01:00 JST） |
 | `gn:glycosmos` | current | 5,853,347 | 4 | 毎月 | extmirror（毎月 5 日 08:00 JST） |
-| `gn:glygen` | current | 238,537 | 1 | 不定期 | extmirror（GlyGen の新しい版が出たら手で） |
-| `gn:glygen-sites` | current | 6,946,653 | 0 | 毎月 | extmirror（毎月 7 日 12:00 JST） |
-| `gn:glytoucan` | current | 2,593,358 | 1 | 毎月 | extmirror（毎月 6 日 12:00 JST） |
-| `gn:gpi` | current | 90,774,303 | 7 | 毎週 | gpirdf（tcarprdf の週の鎖の続き） |
+| `gn:glygen` | current | 238,537 | 2 | 不定期 | extmirror（GlyGen の新しい版が出たら手で） |
+| `gn:glygen-sites` | current | 6,946,653 | 7 | 毎月 | extmirror（毎月 7 日 12:00 JST） |
+| `gn:glytoucan` | current | 2,593,358 | 7 | 毎月 | extmirror（毎月 6 日 12:00 JST） |
+| `gn:gpi` | current | 93,091,100 | 15 | 毎週 | gpirdf（tcarprdf の週の鎖の続き） |
+| `gn:gsd` | current | 6,524 | 1 | 毎月 | extmirror（毎月 8 日 12:00 JST） |
 | `gn:links` | current | 140,879 | 5 | 不定期 | extmirror（手で） |
-| `gn:ontology/pdb` | current | 156 | 0 | 不定期 | GitHub glyconavi/ontology |
+| `gn:ontology/pdb` | current | 185 | 0 | 不定期 | GitHub glyconavi/ontology |
 | `gn:pdbe` | current | 474,534 | 1 | 不定期 | extmirror（手で） |
 | `gn:reactome` | current | 16,436 | 5 | 3 か月ごと | extmirror（3 か月ごとの 16 日 01:00 JST） |
-| `gn:shapes/pdb` | current | 198 | 0 | 不定期 | GitHub glyconavi/ontology |
-| `gn:tcarp` | current | 118,702,585 | 111 | 毎週 | tcarprdf の週の鎖（木曜 06:00 JST） |
-| `gn:uniprot` | current | 3,538,873 | 26 | 毎月 | extmirror（毎月 2 日 03:30 JST） |
+| `gn:shapes/pdb` | current | 218 | 0 | 不定期 | GitHub glyconavi/ontology |
+| `gn:tcarp` | current | 117,595,191 | 122 | 毎週 | tcarprdf の週の鎖（木曜 06:00 JST） |
+| `gn:uniprot` | current | 3,538,873 | 27 | 毎月 | extmirror（毎月 2 日 03:30 JST） |
 | `gn:uniprot/carbohydrate-binding` | current | 3,118 | 0 | 毎月 | extmirror（uniprot と一緒） |
 | `gn:uniprot/cdg` | current | 71 | 0 | 毎月 | extmirror（uniprot と一緒） |
 | `gn:uniprot/disease-proteins` | current | 5,362 | 0 | 毎月 | extmirror（uniprot と一緒） |
@@ -100,27 +104,28 @@ Turtle 版：[catalog-void.ttl](../catalog/catalog-void.ttl)（VoID と SPARQL S
 
 ### 3.2 固定のデータ（`http://rdf.glycoinfo.org/…`、rdf-resources）
 
-`current` は SPARQLet が読んでいるもの。データの日付は、ファイル名かデータの中の日付。
+`current` は SPARQLet が読んでいるものと、毎週作り直す `rg:glyconavi-siteevidence`。データの日付は、ファイル名かデータの中の日付。
 
 | グラフ | 状態 | トリプル | SPARQLet | データの日付 | 置き換え先 |
 |---|---|---:|---:|---|---|
 | `rg:can` | current | 5,657 | 8 | 2021-03-10 | — |
 | `rg:cartna` | current | 5,553 | 3 | 2018-05-14 | — |
-| `rg:chebi.owl` | current | 5,871,014 | 5 | 2022-01-26 | — |
+| `rg:chebi.owl` | current | 5,871,014 | 6 | 2022-01-26 | — |
 | `rg:dblink-chebi` | current | 302,614 | 6 | 2018-10-25 | — |
-| `rg:diseaseabun-2019-03-05-11-02` | current | 36,007 | 9 | 2019-03-05 | — |
-| `rg:diseaseproject-2019-03-05` | current | 1,568 | 7 | 2019-03-05 | — |
-| `rg:diseasesample-2019-03-05-11-02` | current | 16,085 | 9 | 2019-03-05 | — |
+| `rg:diseaseabun-2019-03-05-11-02` | current | 36,007 | 10 | 2019-03-05 | — |
+| `rg:diseaseproject-2019-03-05` | current | 1,568 | 8 | 2019-03-05 | — |
+| `rg:diseasesample-2019-03-05-11-02` | current | 16,085 | 10 | 2019-03-05 | — |
 | `rg:ed-motif` | current | 1,118 | 3 | — | — |
 | `rg:ed-motif-rev20240119.ttl` | current | 2,631 | 1 | 2024-01-19 | — |
 | `rg:edwardslab-motif-with-gtc` | current | 8,533 | 2 | — | — |
 | `rg:glycoabun` | current | 19,862 | 4 | 2018-12-12 | — |
-| `rg:glycodisease-2019-02-26-17-05` | current | 36,007 | 6 | 2019-02-26 | — |
-| `rg:glycodiseasesample-2019-02-26-17-05` | current | 16,085 | 6 | 2019-02-26 | — |
+| `rg:glycodisease-2019-02-26-17-05` | current | 36,007 | 7 | 2019-02-26 | — |
+| `rg:glycodiseasesample-2019-02-26-17-05` | current | 16,085 | 7 | 2019-02-26 | — |
 | `rg:glyconavi` | current | 327,026 | 1 | 2018-10-27 | — |
-| `rg:glyconavi-deposition` | current | 52,658 | 2 | — | — |
-| `rg:glyconavi-statistics` | current | 4,127 | 1 | — | — |
-| `rg:glycoproject` | current | 957 | 7 | 2018-12-12 | — |
+| `rg:glyconavi-deposition` | current | 52,724 | 2 | — | — |
+| `rg:glyconavi-siteevidence` | current | 58,715 | 0 | — | — |
+| `rg:glyconavi-statistics` | current | 5,827 | 1 | — | — |
+| `rg:glycoproject` | current | 957 | 8 | 2018-12-12 | — |
 | `rg:glycoproject-2019-02-27` | current | 2,795 | 1 | 2019-02-27 | — |
 | `rg:glycoproject-2019-08-10` | current | 3,726 | 1 | 2019-08-10 | — |
 | `rg:glycoproject-2019-08-15` | current | 3,732 | 2 | 2019-08-15 | — |
@@ -192,12 +197,12 @@ Turtle 版：[catalog-void.ttl](../catalog/catalog-void.ttl)（VoID と SPARQL S
 | `rg:glycosample-2018-10-20` | 2026-12-23 | `rg:glycosample` | — |
 | `rg:glycosample-20180922` | 2026-12-23 | `rg:glycosample` | — |
 
-## 5. エンドポイント（SPARQLet の数の順、2026-12-23）
+## 5. エンドポイント（SPARQLet の数の順、2026-12-27）
 
 | エンドポイント | SPARQLet | 役目 |
 |---|---:|---|
-| `glycosite-virtuoso:8890/sparql`・`sparql.glyconavi.org/sparql` | 203・5 | **GlycoNAVI（自分のもの）** |
-| `ts.glycosmos.org/sparql` | 23 | GlyCosmos（外部） |
+| `glycosite-virtuoso:8890/sparql`・`sparql.glyconavi.org/sparql` | 231・5 | **GlycoNAVI（自分のもの）** |
+| `ts.glycosmos.org/sparql` | 31 | GlyCosmos（外部） |
 | `ts.glytoucan.org/sparql` | 21 | GlyTouCan（外部） |
 | `rdfportal.org/primary/sparql` | 11 | RDF Portal primary（外部） |
 | `rdfportal.org/pdb/sparql` | 8 | RDF Portal / PDBj（外部。pdbo は pdbj の profile） |
